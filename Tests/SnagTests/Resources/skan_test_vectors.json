@@ -1,0 +1,1451 @@
+{
+ "install_at": "2026-01-01T10:00:00Z",
+ "calendar_time_zone": "UTC",
+ "schema": {
+  "version": 1,
+  "template": "subscription",
+  "currency": "USD",
+  "fx": {
+   "EUR": 1.08,
+   "GBP": 1.27
+  },
+  "windows": [
+   {
+    "index": 0,
+    "lock_on": null,
+    "fine": [
+     {
+      "value": 0,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 1,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 2,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 3,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 4,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 5,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 6,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 7,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 8,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 9,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 10,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 11,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 12,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 13,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 14,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 15,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 16,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 17,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 18,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 19,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 20,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 21,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 22,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 23,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 10.0
+     },
+     {
+      "value": 24,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 25,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 26,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 27,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 28,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 29,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 30,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 31,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 10.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 32,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 33,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 34,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 35,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 36,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 37,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 38,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 39,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 40.0
+     },
+     {
+      "value": 40,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 41,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 42,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 43,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 44,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 45,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 46,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 47,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 40.0,
+      "revenue_max": 70.0
+     },
+     {
+      "value": 48,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 49,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 50,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 51,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 52,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 53,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 54,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 55,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 70.0,
+      "revenue_max": 120.0
+     },
+     {
+      "value": 56,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 57,
+      "all": [
+       {
+        "event": "onboarding_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 58,
+      "all": [
+       {
+        "event": "paywall_viewed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 59,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 2
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 60,
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 61,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 62,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     },
+     {
+      "value": 63,
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       },
+       {
+        "event": "app_opened",
+        "min_count": 4
+       }
+      ],
+      "revenue_min": 120.0,
+      "revenue_max": null
+     }
+    ],
+    "coarse": [
+     {
+      "value": "low",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "trial_started",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "high",
+      "all": [],
+      "revenue_min": 0.01,
+      "revenue_max": null
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "lock_on": null,
+    "coarse": [
+     {
+      "value": "low",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "high",
+      "all": [],
+      "revenue_min": 0.01,
+      "revenue_max": null
+     }
+    ]
+   },
+   {
+    "index": 2,
+    "lock_on": null,
+    "coarse": [
+     {
+      "value": "low",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "high",
+      "all": [],
+      "revenue_min": 0.01,
+      "revenue_max": null
+     }
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "first open only",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": []
+  },
+  {
+   "name": "onboarding then paywall",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "onboarding_completed"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "paywall_viewed"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 2,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "trial on day 0",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "trial_started"
+    },
+    {
+     "at_hours": 3,
+     "signal": "initial_purchase",
+     "revenue": 9.99,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 21,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "second open same day",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 2,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 3,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "day1 retention after midnight",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 13.9,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 14.1,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 3,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 4,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "trial plus day1",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.5,
+     "signal": "trial_started"
+    },
+    {
+     "at_hours": 20,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 6,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "trial plus four opens",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.5,
+     "signal": "trial_started"
+    },
+    {
+     "at_hours": 1,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 2,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 3,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 7,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "revenue edge 4.99",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 4.99,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 8,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "revenue edge 5.00",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 5.0,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 16,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "revenue 120 plus",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 129.99,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 56,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "fx euro",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 9.99,
+     "currency": "EUR",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 24,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "unknown currency adds nothing",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 999,
+     "currency": "XYZ",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": []
+  },
+  {
+   "name": "duplicate transaction",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 9.99,
+     "currency": "USD",
+     "transaction_id": "t1"
+    },
+    {
+     "at_hours": 2,
+     "signal": "initial_purchase",
+     "revenue": 9.99,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 16,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "never decreases",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "trial_started"
+    },
+    {
+     "at_hours": 2,
+     "signal": "paywall_viewed"
+    },
+    {
+     "at_hours": 3,
+     "signal": "onboarding_completed"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "window 0 boundary 47.9",
+   "steps": [
+    {
+     "at_hours": 47.9,
+     "signal": "trial_started"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "window 1 starts at 48",
+   "steps": [
+    {
+     "at_hours": 48,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 50,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 60,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 1,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 1,
+     "fine": null,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "window 1 boundary 167.9 vs 168",
+   "steps": [
+    {
+     "at_hours": 167.9,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 168,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 1,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 2,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "window 2 revenue",
+   "steps": [
+    {
+     "at_hours": 200,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 300,
+     "signal": "renewal",
+     "revenue": 9.99,
+     "currency": "USD",
+     "transaction_id": "t2"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 2,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 2,
+     "fine": null,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "after 35 days nothing",
+   "steps": [
+    {
+     "at_hours": 839.9,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 840,
+     "signal": "renewal",
+     "revenue": 9.99,
+     "currency": "USD",
+     "transaction_id": "t3"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 2,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "day1 counts in window 1",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 50,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 1,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "lock on trial",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "trial_started"
+    },
+    {
+     "at_hours": 2,
+     "signal": "initial_purchase",
+     "revenue": 50,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": true
+    }
+   ],
+   "schema_overrides": {
+    "window0_lock_on": "trial_started"
+   }
+  }
+ ]
+}

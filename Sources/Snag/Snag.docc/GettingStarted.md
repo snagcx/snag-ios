@@ -59,8 +59,7 @@ Show an unread badge with ``Snag/onUnreadCountChange``.
 
 ## Try it locally
 
-The `Example` app in the repository is a complete integration. Run the Snag backend, seed demo data and point the
-example at it:
+The `Example` app in the repository is a complete integration. Point it at your Snag app:
 
 ```bash
 cd Example && cp Config.xcconfig.example Config.xcconfig   # add your pk_ key

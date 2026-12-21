@@ -113,6 +113,24 @@ Snag.syncPurchases()                                          // report entitlem
 Snag.configure(appKey: "pk_live_…", options: SnagOptions(observePurchases: false)) // opt out of automatic reporting
 ```
 
+### Ad revenue (AdMob)
+
+If your app shows ads, report what each impression earned and Snag adds it to revenue, each user's lifetime value
+and revenue by acquisition source (it stays out of subscription numbers such as trial conversion). Call it from the
+ad's paid event handler:
+
+```swift
+rewardedAd.paidEventHandler = { adValue in
+    Snag.trackAdRevenue(adValue.value, currency: adValue.currencyCode,
+                        precision: adValue.precision.rawValue, format: "rewarded",
+                        adUnitId: rewardedAd.adUnitID, placement: "extra_life")
+}
+```
+
+Turn on impression-level ad revenue in AdMob first (**Settings → Account → Impression-level ad revenue**), or the
+handler never fires. Amounts are sent as exact decimals, so fractions of a cent add up. Other networks: use
+`Snag.trackAdRevenue(value:currency:precision:network:format:adUnitId:placement:)`.
+
 ### Apple Ads attribution
 
 On first launch the SDK asks AdServices for the install's attribution token (`AAAttribution.attributionToken()`) and

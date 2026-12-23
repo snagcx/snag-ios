@@ -31,6 +31,31 @@ Snag.track("session_completed", properties: ["minutes": 10])
 Snag.logout()
 ```
 
+### Feature flags and remote config
+
+Create flags in the dashboard; the SDK caches each user's values on the device, so reads are instant and work
+offline. Before the first fetch, and for unknown keys, you get the default.
+
+```swift
+// A feature flag
+if Snag.flag("new_onboarding", default: false) { showNewOnboarding() }
+
+// A config value: String, Int, Double or Bool (a value of another type returns the default)
+let title = Snag.config("paywall_copy", default: "Start your free trial")
+let freeLessons = Snag.config("free_lessons", default: 3)
+
+// A JSON config
+if case .object(let plans)? = Snag.config("paywall_plans") { … }
+
+// Listen for changes (on the main queue); keep the listener and cancel() it when done
+let listener = Snag.onFlagsChanged { flags in reloadPaywall() }
+
+// Fetch now (also fetched at session start, after identify/logout, and on foreground)
+Snag.refreshFlags { result in … }
+```
+
+The first read of each flag in a session records `snag_flag_exposed` with its variant, for experiment analysis.
+
 ### Messenger
 
 ```swift

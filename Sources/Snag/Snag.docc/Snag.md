@@ -31,6 +31,19 @@ Snag.track("session_completed", properties: ["minutes": 10])
 - ``Snag/flush(completion:)``
 - ``JSONValue``
 
+### Feature flags and remote config
+
+- <doc:FeatureFlags>
+- ``Snag/flag(_:default:)``
+- ``Snag/config(_:default:)``
+- ``Snag/config(_:)``
+- ``Snag/flagVariant(_:)``
+- ``Snag/flags``
+- ``Snag/refreshFlags(completion:)``
+- ``Snag/onFlagsChanged(_:)``
+- ``SnagFlagsListener``
+- ``SnagConfigValue``
+
 ### Attribution
 
 - ``Snag/setAttribution(_:provider:)``

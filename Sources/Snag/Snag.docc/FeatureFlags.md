@@ -27,8 +27,9 @@ number converts to `Double`. Otherwise you get the default.
 The SDK fetches when a session opens, after ``Snag/identify(userId:userHash:traits:completion:)`` and
 ``Snag/logout(completion:)``, and when the app comes to the foreground once the server's refresh interval has passed.
 The last values are saved on the device and used at the next launch until the first fetch completes. A failed fetch
-keeps the cached values. When the user changes, the old user's values are cleared at once, so one user's values never
-reach another. To fetch now:
+keeps the cached values. On logout, or when you identify a different user than the one signed in, the old user's
+values are cleared at once, so one user's values never reach another. The first identify after an anonymous session
+keeps the values (the anonymous profile merges into that user) until the refetch replaces them. To fetch now:
 
 ```swift
 Snag.refreshFlags { result in … }
@@ -46,9 +47,10 @@ The handler runs on the main queue when a fetch changes any value; it isn't call
 
 ## Exposures
 
-The first time in a session that your app reads a cached flag through ``Snag/flag(_:default:)``,
-``Snag/config(_:default:)``, ``Snag/config(_:)`` or ``Snag/flagVariant(_:)``, the SDK records the event
-`snag_flag_exposed` with the flag's key and variant, so experiments only count users who saw the flag. Reading
+The first time in a session that ``Snag/flag(_:default:)``, ``Snag/config(_:default:)``, ``Snag/config(_:)`` or
+``Snag/flagVariant(_:)`` returns a cached value, the SDK records the event `snag_flag_exposed` with the flag's key
+and variant, so experiments only count users who saw the flag. A read that returns your default (unknown key or a
+type mismatch) records nothing. Reading
 ``Snag/flags`` doesn't record exposures.
 
 ## Topics

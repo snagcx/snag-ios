@@ -15,6 +15,7 @@ final class FeatureFlagsTests: XCTestCase {
         "price_multiplier": ["value": 1.5, "variant": "v1"],
         "plans": ["value": ["monthly": 9.99, "tiers": [1, 2]], "variant": "v1"],
         "empty": ["value": NSNull(), "variant": "v1"],
+        "no_variant": ["value": 1],
     ]
     /// What the identified user (token tok_2) is served.
     static let userFlags: [String: Any] = [
@@ -71,7 +72,7 @@ final class FeatureFlagsTests: XCTestCase {
         StubProtocol.reset(handler)
         configure()
         guard case .success(let all) = await refresh() else { return XCTFail("refresh failed") }
-        XCTAssertEqual(all.count, 6)
+        XCTAssertEqual(all.count, 7)
 
         XCTAssertTrue(Snag.flag("new_onboarding", default: false))
         XCTAssertFalse(Snag.flag("paywall_copy", default: false), "a string isn't a bool")
@@ -131,6 +132,15 @@ final class FeatureFlagsTests: XCTestCase {
         XCTAssertNil(storage.flags)
     }
 
+    func testCacheSavedForTheAnonymousProfileSurvivesTheFirstIdentify() {
+        StubProtocol.reset { _ in (StubProtocol.unreachable, nil) }
+        seed(etag: "e1", flags: ["new_onboarding": .init(value: true, variant: "on")]) // owner anon_seed
+        storage.userId = "usr_1" // identified after the anonymous cache was saved; the refetch never landed
+        configure()
+        XCTAssertTrue(Snag.flag("new_onboarding", default: false))
+        XCTAssertNotNil(storage.flags)
+    }
+
     func testDefaultStorageRoundTrip() throws {
         let suite = "cx.snag.test.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -174,18 +184,27 @@ final class FeatureFlagsTests: XCTestCase {
         _ = Snag.flag("missing", default: true)
         _ = Snag.flagVariant("missing")
         _ = Snag.flags                        // all values: no exposure
+        _ = Snag.config("free_lessons", default: "x")    // type mismatch returns the default: no exposure
+        _ = Snag.flag("free_lessons", default: false)
+        _ = Snag.flagVariant("no_variant")    // nil: no exposure
         let two = await eventually { await core.queue.count == 2 }
         XCTAssertTrue(two)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let stillTwo = await core.queue.count
+        XCTAssertEqual(stillTwo, 2)
 
+        _ = Snag.config("no_variant", default: 0) // the value is used: exposed, variant null
         core.beginAnalyticsSession()          // a new session exposes again
         _ = Snag.flag("new_onboarding", default: false)
-        let three = await eventually { await core.queue.count == 3 }
-        XCTAssertTrue(three)
+        let four = await eventually { await core.queue.count == 4 }
+        XCTAssertTrue(four)
         try await Task.sleep(nanoseconds: 100_000_000)
 
         let sent = await exposures()
-        XCTAssertEqual(sent.count, 3)
-        XCTAssertEqual(sent.compactMap { $0["flag"] as? String }.sorted(), ["new_onboarding", "new_onboarding", "paywall_copy"])
+        XCTAssertEqual(sent.count, 4)
+        XCTAssertEqual(sent.compactMap { $0["flag"] as? String }.sorted(),
+                       ["new_onboarding", "new_onboarding", "no_variant", "paywall_copy"])
+        XCTAssertTrue(sent.first { $0["flag"] as? String == "no_variant" }?["variant"] is NSNull)
         let paywall = try XCTUnwrap(sent.first { $0["flag"] as? String == "paywall_copy" })
         XCTAssertEqual(paywall["variant"] as? String, "v2")
         XCTAssertEqual(sent.first { $0["flag"] as? String == "new_onboarding" }?["variant"] as? String, "on")
@@ -193,22 +212,23 @@ final class FeatureFlagsTests: XCTestCase {
 
     // MARK: User change
 
-    func testIdentifyAndLogoutClearTheOldUsersValues() async throws {
+    func testUserChangeClearsValuesButFirstIdentifyKeepsThem() async throws {
         StubProtocol.reset(handler)
         configure()
         guard case .success = await refresh() else { return XCTFail("refresh failed") }
         XCTAssertTrue(Snag.flag("new_onboarding", default: false))
+        let anonId = try XCTUnwrap(storage.anonymousId)
 
+        // First identify after an anonymous session: the anonymous profile merges in, so values stay until the refetch.
         let identified = expectation(description: "identify")
         Snag.identify(userId: "usr_1") { _ in identified.fulfill() }
-        XCTAssertFalse(Snag.flag("new_onboarding", default: false), "cleared as soon as identify is called")
-        XCTAssertNil(Snag.config("paywall_copy"))
-        XCTAssertNil(storage.flags)
+        XCTAssertTrue(Snag.flag("new_onboarding", default: false), "not cleared by the first identify")
+        XCTAssertEqual(storage.flags?.owner, anonId)
         await fulfillment(of: [identified], timeout: 3)
         let gotUserValues = await eventually { Snag.config("pro_only", default: "") == "yes" }
         XCTAssertTrue(gotUserValues)
         XCTAssertFalse(Snag.flag("new_onboarding", default: true))
-        XCTAssertNil(Snag.config("paywall_copy"), "nothing of the anonymous user's is left")
+        XCTAssertNil(Snag.config("paywall_copy"), "the refetch replaced the anonymous values")
         XCTAssertEqual(storage.flags?.owner, "usr_1")
         XCTAssertEqual(StubProtocol.requests("sdk/flags").last?.headers["X-Snag-User-Token"], "tok_2")
 
@@ -217,6 +237,15 @@ final class FeatureFlagsTests: XCTestCase {
         Snag.identify(userId: "usr_1") { _ in again.fulfill() }
         XCTAssertEqual(Snag.config("pro_only", default: ""), "yes")
         await fulfillment(of: [again], timeout: 3)
+
+        // A different user: cleared as soon as identify is called.
+        let switched = expectation(description: "identify another user")
+        Snag.identify(userId: "usr_2") { _ in switched.fulfill() }
+        XCTAssertNil(Snag.config("pro_only"), "cleared as soon as identify switches users")
+        XCTAssertNil(storage.flags)
+        await fulfillment(of: [switched], timeout: 3)
+        let gotSecondUser = await eventually { self.storage.flags?.owner == "usr_2" }
+        XCTAssertTrue(gotSecondUser)
 
         let loggedOut = expectation(description: "logout")
         Snag.logout { _ in loggedOut.fulfill() }

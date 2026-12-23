@@ -66,10 +66,11 @@ public enum Snag {
     /// it's required when identity verification is on (Settings → Security). Anonymous history is merged in.
     public static func identify(userId: String, userHash: String? = nil, traits: SnagTraits? = nil,
                                 completion: (@MainActor @Sendable (Result<SnagUser, Error>) -> Void)? = nil) {
-        // A different user: drop the old user's flags now, so no read after this call sees them, and apply no fetch
-        // until the switch is done.
+        // Switching from another identified user: drop their flags now, so no read after this call sees them, and
+        // apply no fetch until the switch is done. The first identify after an anonymous session keeps the values:
+        // the anonymous profile merges into this user, and the refetch replaces them.
         let c = current
-        let switching = c.map { $0.storage.userId != userId } ?? false
+        let switching = c.map { $0.storage.userId.map { $0 != userId } ?? false } ?? false
         if switching { c?.flags.beginUserChange() }
         run(completion) { core in
             defer {

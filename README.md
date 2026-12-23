@@ -54,7 +54,8 @@ let listener = Snag.onFlagsChanged { flags in reloadPaywall() }
 Snag.refreshFlags { result in … }
 ```
 
-The first read of each flag in a session records `snag_flag_exposed` with its variant, for experiment analysis.
+The first read of each flag in a session that returns its cached value records `snag_flag_exposed` with its variant,
+for experiment analysis.
 
 ### Messenger
 

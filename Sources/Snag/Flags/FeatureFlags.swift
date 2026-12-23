@@ -72,8 +72,7 @@ extension Snag {
     /// let freeLessons = Snag.config("free_lessons", default: 3)
     /// ```
     public static func config<T: SnagConfigValue>(_ key: String, default defaultValue: T) -> T {
-        guard let entry = current?.flags.read(key) else { return defaultValue }
-        return T(flagValue: entry.value) ?? defaultValue
+        current?.flags.read(key) { T(flagValue: $0.value) } ?? defaultValue
     }
 
     /// A JSON remote config value (any JSON type), or nil when the key isn't in the cache.
@@ -82,12 +81,12 @@ extension Snag {
     /// if case .object(let plans)? = Snag.config("paywall_plans") { … }
     /// ```
     public static func config(_ key: String) -> JSONValue? {
-        current?.flags.read(key)?.value
+        current?.flags.read(key) { $0.value }
     }
 
     /// The variant the user was served for `key` (e.g. `"on"`, `"v2"`, `"override"`), or nil when it isn't cached.
     public static func flagVariant(_ key: String) -> String? {
-        current?.flags.read(key)?.variant
+        current?.flags.read(key) { $0.variant }
     }
 
     /// Every cached flag and config value by key. Reading this doesn't record exposures.
@@ -190,7 +189,7 @@ final class FeatureFlags: @unchecked Sendable {
         self.storage = storage
         self.now = now
         var cached = storage.flags
-        if let c = cached, c.owner != Self.owner(storage) {
+        if let c = cached, !Self.ownsCache(c.owner, storage) {
             cached = nil
             storage.flags = nil
         }
@@ -199,20 +198,29 @@ final class FeatureFlags: @unchecked Sendable {
 
     static func owner(_ storage: SnagStorage) -> String? { storage.userId ?? storage.anonymousId }
 
+    /// The cache belongs to the current user: saved for them, or for this device's anonymous profile, which merged into
+    /// them at the first identify (the refetch then re-saves it under the user id). A logout or user switch replaces the
+    /// anonymous id, so another user's cache never matches.
+    static func ownsCache(_ owner: String?, _ storage: SnagStorage) -> Bool {
+        guard let owner else { return false }
+        return owner == storage.userId || owner == storage.anonymousId
+    }
+
     var values: [String: JSONValue] { state.get().snapshot?.flags.mapValues(\.value) ?? [:] }
 
-    /// The cached entry for `key`, recording `snag_flag_exposed` the first time this session reads it.
-    func read(_ key: String) -> FlagsSnapshot.Entry? {
+    /// Reads `key` through `use` (nil = the caller falls back to its default). Records `snag_flag_exposed` the first
+    /// time this session a read returns a cached value; a missing key or a type mismatch records nothing.
+    func read<R>(_ key: String, _ use: (FlagsSnapshot.Entry) -> R?) -> R? {
+        guard let entry = state.get().snapshot?.flags[key], let result = use(entry) else { return nil }
         let sid = sessionId()
-        let (entry, firstRead) = state.update { s -> (FlagsSnapshot.Entry?, Bool) in
-            guard let e = s.snapshot?.flags[key] else { return (nil, false) }
+        let firstRead = state.update { s -> Bool in
             if s.exposureSession != sid { s.exposureSession = sid; s.exposed = [] }
-            return (e, s.exposed.insert(key).inserted)
+            return s.exposed.insert(key).inserted
         }
-        if let entry, firstRead {
+        if firstRead {
             record(Self.exposureEvent, ["flag": .string(key), "variant": entry.variant.map { .string($0) } ?? .null])
         }
-        return entry
+        return result
     }
 
     /// The user is changing: forget the old user's values (in memory and on disk) right away. Until the matching

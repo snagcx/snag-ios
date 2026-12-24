@@ -298,3 +298,27 @@ final class IdentityTests: XCTestCase {
         try? FileManager.default.removeItem(at: file)
     }
 }
+
+/// The identity hash is a credential: Keychain, not UserDefaults (review item 9).
+final class IdentityStorageTests: XCTestCase {
+    func testUserHashMovesFromUserDefaultsToTheKeychain() throws {
+        let suite = "snag-hash-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let ns = "pk_test_\(UUID().uuidString.prefix(4))"
+        let key = "snag.\(ns.suffix(12)).user_hash"
+        defaults.set("legacy_hash", forKey: key) // written by 0.2.1
+        let s = DefaultStorage(namespace: ns, defaults: defaults)
+        defer { s.userHash = nil }
+        XCTAssertEqual(s.userHash, "legacy_hash")
+        guard defaults.string(forKey: key) == nil else {
+            throw XCTSkip("No Keychain access in this test environment; the hash stays in UserDefaults by design")
+        }
+        XCTAssertEqual(DefaultStorage(namespace: ns, defaults: defaults).userHash, "legacy_hash")
+        s.userHash = "new_hash"
+        XCTAssertNil(defaults.string(forKey: key))
+        XCTAssertEqual(DefaultStorage(namespace: ns, defaults: defaults).userHash, "new_hash")
+        s.userHash = nil
+        XCTAssertNil(DefaultStorage(namespace: ns, defaults: defaults).userHash)
+    }
+}

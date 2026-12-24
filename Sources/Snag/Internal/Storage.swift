@@ -102,7 +102,24 @@ final class DefaultStorage: SnagStorage, @unchecked Sendable {
     var anonymousId: String? { get { str("anonymous_id") } set { put("anonymous_id", newValue) } }
     var deviceId: String? { get { str("device_id") } set { put("device_id", newValue) } }
     var userId: String? { get { str("user_id") } set { put("user_id", newValue) } }
-    var userHash: String? { get { str("user_hash") } set { put("user_hash", newValue) } }
+    /// The identity-verification hash proves who the user is, so it lives in the Keychain (this device only). Older
+    /// versions kept it in UserDefaults: it moves on first read. If the Keychain refuses the write it stays in
+    /// UserDefaults rather than silently signing the user out.
+    var userHash: String? {
+        get {
+            if let v = keychainRead(Self.hashAccount) { return v }
+            guard let legacy = str("user_hash") else { return nil }
+            if keychainWrite(legacy, Self.hashAccount) { put("user_hash", nil) }
+            return legacy
+        }
+        set {
+            guard let newValue else { keychainWrite(nil, Self.hashAccount); put("user_hash", nil); return }
+            if keychainWrite(newValue, Self.hashAccount) { put("user_hash", nil) }
+            else { put("user_hash", newValue) }
+        }
+    }
+    /// Not a valid anonymous id, so it can't collide with a session token's account.
+    static let hashAccount = "~user_hash"
     var pushToken: String? { get { str("push_token") } set { put("push_token", newValue) } }
     var reportedPurchases: [String] {
         get { defaults.stringArray(forKey: prefix + "reported_purchases") ?? [] }
@@ -184,8 +201,16 @@ final class DefaultStorage: SnagStorage, @unchecked Sendable {
         }
     }
 
-    func userToken(for anonymousId: String) -> String? {
-        var q = keychainQuery(anonymousId)
+    func userToken(for anonymousId: String) -> String? { keychainRead(anonymousId) }
+
+    func setUserToken(_ token: String?, for anonymousId: String) {
+        if !keychainWrite(token, anonymousId), token != nil {
+            Log.warning("Keychain write failed; the session token won't persist")
+        }
+    }
+
+    private func keychainRead(_ account: String) -> String? {
+        var q = keychainQuery(account)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
@@ -193,15 +218,18 @@ final class DefaultStorage: SnagStorage, @unchecked Sendable {
         return String(data: data, encoding: .utf8)
     }
 
-    func setUserToken(_ token: String?, for anonymousId: String) {
-        let q = keychainQuery(anonymousId)
+    /// Replaces (or with nil deletes) the item; false if the Keychain refused the write.
+    @discardableResult
+    private func keychainWrite(_ value: String?, _ account: String) -> Bool {
+        let q = keychainQuery(account)
         SecItemDelete(q as CFDictionary)
-        guard let token, let data = token.data(using: .utf8) else { return }
+        guard let value, let data = value.data(using: .utf8) else { return true }
         var add = q
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(add as CFDictionary, nil)
-        if status != errSecSuccess { Log.warning("Keychain write failed (\(status)); the session token won't persist") }
+        if status != errSecSuccess { Log.warning("Keychain write failed (\(status))") }
+        return status == errSecSuccess
     }
 
     func clearIdentity() {

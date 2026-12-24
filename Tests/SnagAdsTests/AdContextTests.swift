@@ -79,6 +79,16 @@ final class AdContextTests: XCTestCase {
         XCTAssertEqual(Set(try json(AdContext.make(inputs(att: .authorized))).keys).count, 17)
     }
 
+    /// Only bodies with identifiers go to the tracking host (blocked by iOS without ATT).
+    func testOnlyIdentifierBodiesAreTracking() {
+        var optedOut = inputs(att: .authorized)
+        optedOut.trackingAllowed = false
+        XCTAssertTrue(AdContext.make(inputs(att: .authorized)).isTracking)
+        for i in [inputs(att: .denied), inputs(att: .notDetermined), optedOut] {
+            XCTAssertFalse(AdContext.make(i).isTracking, i.attStatus.rawValue)
+        }
+    }
+
     func testOSVersionIsNumeric() {
         XCTAssertEqual(AdContext.osVersionString(OperatingSystemVersion(majorVersion: 18, minorVersion: 6, patchVersion: 0)), "18.6")
         XCTAssertEqual(AdContext.osVersionString(OperatingSystemVersion(majorVersion: 17, minorVersion: 4, patchVersion: 1)), "17.4.1")

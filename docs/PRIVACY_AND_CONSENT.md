@@ -25,13 +25,13 @@ on the server, so forwarding for that device stops having identifiers.
 
 Snag never shows the ATT prompt. Show it, then call `Snag.trackingAuthorizationDidChange()`.
 
-### Open item: tracking domain
+### Tracking domain (0.2.3)
 
-Apple expects a library that tracks to list the domains it tracks through, and iOS blocks those domains until
-the user allows tracking. SnagAds sends the ad context to the same host as everything else (`api.snag.cx`), so
-listing it would block all of Snag. The fix is a dedicated host (for example `ads.snag.cx`) for the ad-context
-call only. It needs a DNS record and a server setting, so it isn't in 0.2.2. Until then the SnagAds manifest keeps
-an empty `NSPrivacyTrackingDomains`.
+Apple expects a library that tracks to list the domains it tracks through, and iOS blocks those domains until the
+user allows tracking. Listing `api.snag.cx` would block all of Snag, so a body with identifiers goes to a dedicated
+host, `ads.snag.cx` (same server, only `POST /v1/sdk/ad-context` is served there), which the SnagAds manifest lists.
+The status-only body still goes to `api.snag.cx`, so the server learns when a user declines. With a custom `apiURL`
+(tests, self-hosting) both go to that URL.
 
 ### Open item: server-side forwarding without ATT
 

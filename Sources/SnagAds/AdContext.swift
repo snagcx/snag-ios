@@ -34,6 +34,8 @@ struct AdContext: Encodable, Equatable, Sendable {
     /// Tracking isn't permitted (ATT not authorized, or the in-app setting off): only the status goes out, so the
     /// server knows to stop forwarding this device, and no identifier or device detail.
     var minimal = false
+    /// Carries device identifiers (ATT authorized and tracking allowed): sent to the tracking host.
+    var isTracking: Bool { !minimal }
 
     enum CodingKeys: String, CodingKey {
         case idfv, idfa, locale

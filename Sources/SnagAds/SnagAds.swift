@@ -31,7 +31,7 @@ public enum SnagAds {
     private struct State { var enabled = false; var listening = false }
     private static let state = LockedBox(State())
     static let store: AdsStore = DefaultAdsStore()
-    static let reporter = AdContextReporter(store: store) { try await SnagAdsBridge.sendAdContext($0) }
+    static let reporter = AdContextReporter(store: store) { try await SnagAdsBridge.sendAdContext($0, tracking: $0.isTracking) }
 
     /// Starts sending the ad context: after each session opens, after `Snag.trackingAuthorizationDidChange()` and
     /// after `setTrackingAllowed(_:)`. Call after `Snag.configure`. Idempotent.

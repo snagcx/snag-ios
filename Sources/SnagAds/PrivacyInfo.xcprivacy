@@ -3,12 +3,14 @@
 <plist version="1.0">
 <dict>
 	<!-- SnagAds sends the ad context (IDFV, IDFA when ATT allows) to Snag, which forwards events to ad networks:
-	     tracking under Apple's definition. No tracking domains: the device only talks to Snag, and listing
-	     api.snag.cx would block all of Snag until ATT is granted (backend docs/AD_ATTRIBUTION.md §3.6). -->
+	     tracking under Apple's definition. Bodies with identifiers go only to ads.snag.cx, listed here so iOS blocks
+	     it until the user allows tracking; api.snag.cx (everything else, and the status-only body) stays reachable. -->
 	<key>NSPrivacyTracking</key>
 	<true/>
 	<key>NSPrivacyTrackingDomains</key>
-	<array/>
+	<array>
+		<string>ads.snag.cx</string>
+	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>

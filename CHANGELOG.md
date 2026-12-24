@@ -1,3 +1,11 @@
+## 0.2.3 — 2026-12-24
+
+**SnagAds**
+* The ad context with device identifiers now goes to a dedicated host, `ads.snag.cx`, which the SnagAds privacy
+  manifest lists in `NSPrivacyTrackingDomains`. iOS blocks it until the user allows tracking, so consent is
+  enforced by the system as well as by SnagAds. Everything else, including the status-only ad context sent
+  without consent, still goes to `api.snag.cx`. With a custom `apiURL` both go to that URL.
+
 ## 0.2.2 — 2026-12-24
 
 Reliability and privacy fixes from two SDK reviews. No source changes needed; see "Behavior changes".

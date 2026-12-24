@@ -73,8 +73,8 @@ simulators (item 8). They need a person at a simulator or device.
 
 ## Backend needs
 
-* **ads.snag.cx**: not set up. Needs a DNS record to the API, the host allowed in Django, and an SDK option for
-  self-hosted setups. Until then the SnagAds manifest can't list a tracking domain.
+* **ads.snag.cx**: set up for 0.2.3 (DNS to the API server, allowed in Django, Caddy serves only the ad-context
+  call there). The SnagAds manifest lists it; a custom `apiURL` is used for both hosts.
 * **Push token on a new user**: `PUT /sdk/push-token` already detaches the token from any other device.
 * **`/sdk/identify` when the token belongs to another user**: checked in `endusers/services.identify`. An anonymous
   token is merged into the identified user (or becomes them). A token that already belongs to a *different*

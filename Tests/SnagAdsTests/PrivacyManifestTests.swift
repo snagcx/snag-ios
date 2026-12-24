@@ -37,9 +37,7 @@ final class PrivacyManifestTests: XCTestCase {
     func testTrackingManifestListsADomain() throws {
         let m = try manifest("SnagAds")
         let domains = m["NSPrivacyTrackingDomains"] as? [String] ?? []
-        if m["NSPrivacyTracking"] as? Bool == true, domains.isEmpty {
-            XCTExpectFailure("Known gap: needs the dedicated ads host (docs/PRIVACY_AND_CONSENT.md, open item)")
-        }
+        XCTAssertEqual(domains, ["ads.snag.cx"])
         XCTAssertFalse(m["NSPrivacyTracking"] as? Bool == true && domains.isEmpty)
     }
 }

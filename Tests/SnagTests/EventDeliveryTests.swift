@@ -195,6 +195,15 @@ final class EventDeliveryTests: XCTestCase {
 final class URLEncodingTests: XCTestCase {
     let api = APIClient(baseURL: URL(string: "https://api.test")!, appKey: "pk_test")
 
+    func testTrackingHost() throws {
+        let prod = APIClient(baseURL: URL(string: "https://api.snag.cx")!, appKey: "pk_test")
+        XCTAssertEqual(try prod.url("sdk/ad-context", base: prod.trackingBaseURL).absoluteString,
+                       "https://ads.snag.cx/v1/sdk/ad-context")
+        XCTAssertEqual(try prod.url("sdk/ad-context").absoluteString, "https://api.snag.cx/v1/sdk/ad-context")
+        // A custom API URL (tests, self-hosting) serves both.
+        XCTAssertEqual(api.trackingBaseURL, URL(string: "https://api.test")!)
+    }
+
     func testIdsStayOneSegment() throws {
         for id in ["annual save", "a/b", "what?", "x#y", "café-ü", "日本", "100%"] {
             let u = try api.url("sdk/offers/\(id.pathSegment)/signature")

@@ -184,12 +184,12 @@ actor EventQueue {
                     try await session.ready()
                     // The identity changed while the session opened: these events now belong to a retired owner.
                     guard api.generation == g, storage?.anonymousId == current else { continue }
-                    lastUpload = api.gate.now()
-                    let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(batch))
+                    var budget = Self.splitBudget
+                    try await deliver(batch, token: nil, budget: &budget)
                 } else if let owner, let token = storage?.userToken(for: owner) {
-                    lastUpload = api.gate.now()
                     do {
-                        let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(batch), token: token)
+                        var budget = Self.splitBudget
+                        try await deliver(batch, token: token, budget: &budget)
                     } catch SnagError.api(let status, _, _) where status == 401 || status == 403 {
                         Log.warning("Dropping \(batch.count) event(s) from a signed-out user: their session is no longer valid")
                         removeAll(owner: owner)
@@ -200,13 +200,12 @@ actor EventQueue {
                     removeAll(owner: owner)
                     continue
                 }
-                remove(batch)
                 failures = 0
                 retryAfter = nil
             } catch is IdentityChanged {
                 continue
-            } catch SnagError.api(let status, let code, let message) where (400..<500).contains(status) && status != 401 && status != 429 {
-                Log.error("Dropping \(batch.count) event(s) rejected by the API (\(code)): \(message)")
+            } catch SnagError.api(let status, let code, let message) where Self.isPermanent(status) {
+                Log.error("Dropping \(batch.count) event(s) rejected by the API (\(code), \(status)): \(message)")
                 remove(batch)
             } catch {
                 if api.gate.isDormant { return false }
@@ -220,6 +219,48 @@ actor EventQueue {
             }
         }
         return true
+    }
+
+    /// Extra requests one flush may spend isolating bad events by splitting batches.
+    static let splitBudget = 16
+
+    /// 4xx that won't change on retry, other than the ones a split can narrow down. 401 re-authenticates, and
+    /// 408 (timeout) and 429 (rate limit) are temporary.
+    static func isPermanent(_ status: Int) -> Bool {
+        (400..<500).contains(status) && ![401, 408, 429].contains(status) && !isSplittable(status)
+    }
+
+    /// The server rejected something in the batch (400, 422) or its size (413): halving narrows it down.
+    static func isSplittable(_ status: Int) -> Bool { status == 400 || status == 413 || status == 422 }
+
+    /// Send a batch; on a 400/413/422, split it until the bad event is alone and drop only that one. Events that
+    /// can't be encoded are dropped before sending. Network, 5xx, 408 and 429 errors are thrown for backoff.
+    private func deliver(_ batch: [QueuedEvent], token: String?, budget: inout Int) async throws {
+        let encodable = batch.filter { (try? APIClient.encoder.encode(WireEvent($0))) != nil }
+        if encodable.count < batch.count {
+            Log.error("Dropping \(batch.count - encodable.count) event(s) that can't be encoded as JSON")
+            remove(batch.filter { e in !encodable.contains { $0.id == e.id } })
+        }
+        guard !encodable.isEmpty else { return }
+        do {
+            lastUpload = api.gate.now()
+            if let token {
+                let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(encodable), token: token)
+            } else {
+                let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(encodable))
+            }
+            remove(encodable)
+        } catch SnagError.api(let status, let code, let message) where Self.isSplittable(status) {
+            if encodable.count == 1 || budget <= 0 {
+                Log.error("Dropping \(encodable.count) event(s) rejected by the API (\(code), \(status)): \(message)")
+                remove(encodable)
+                return
+            }
+            budget -= 2
+            let mid = encodable.count / 2
+            try await deliver(Array(encodable[..<mid]), token: token, budget: &budget)
+            try await deliver(Array(encodable[mid...]), token: token, budget: &budget)
+        }
     }
 
     /// Forget retired identities whose events are all sent (or too old to send), and delete their tokens.

@@ -66,6 +66,7 @@ public enum Snag {
     /// it's required when identity verification is on (Settings → Security). Anonymous history is merged in.
     public static func identify(userId: String, userHash: String? = nil, traits: SnagTraits? = nil,
                                 completion: (@MainActor @Sendable (Result<SnagUser, Error>) -> Void)? = nil) {
+        let traits = traits?.sanitized
         guard let c = requireCore() else { run(completion) { _ in throw SnagError.notConfigured }; return }
         // Decided now, in call order (docs/IDENTITY_LIFECYCLE.md). Switching from another identified user retires
         // them at once: their flags, cached user and unread count go now, and events tracked from here on belong to
@@ -95,6 +96,7 @@ public enum Snag {
 
     /// Updates profile fields and custom attributes for the current user.
     public static func setTraits(_ traits: SnagTraits, completion: (@MainActor @Sendable (Result<SnagUser, Error>) -> Void)? = nil) {
+        let traits = traits.sanitized
         guard let c = requireCore() else { run(completion) { _ in throw SnagError.notConfigured }; return }
         let g = c.api.generation
         c.serially(completion) { core in
@@ -519,7 +521,8 @@ final class SnagCore: @unchecked Sendable {
         let ctx = EventContext(appVersion: appVersion, sessionId: sessionId.get())
         // The owner is whoever is signed in when track() is called, not when the event reaches the queue.
         let owner = storage.anonymousId
-        queue.submit(name, properties: properties, at: date, context: ctx, owner: owner)
+        let props = JSONValue.sanitized(properties, what: "Event '\(name)'")
+        queue.submit(name, properties: props, at: date, context: ctx, owner: owner)
         conversions?.signal(name, at: date)
     }
 

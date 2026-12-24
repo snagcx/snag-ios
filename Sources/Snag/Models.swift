@@ -62,6 +62,14 @@ public struct SnagTraits: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey { case email, name, phone, attributes, avatarUrl = "avatar_url" }
 
+    /// Non-finite numbers in `attributes` become null (see `JSONValue.sanitized()`).
+    var sanitized: SnagTraits {
+        guard let a = attributes else { return self }
+        var t = self
+        t.attributes = JSONValue.sanitized(a, what: "User attributes")
+        return t
+    }
+
     var isEmpty: Bool { email == nil && name == nil && phone == nil && avatarUrl == nil && (attributes ?? [:]).isEmpty }
 }
 

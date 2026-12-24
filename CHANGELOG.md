@@ -1,4 +1,4 @@
-## 0.2.2 — unreleased
+## 0.2.2 — 2026-12-24
 
 Reliability and privacy fixes from two SDK reviews. No source changes needed; see "Behavior changes".
 

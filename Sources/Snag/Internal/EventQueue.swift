@@ -14,22 +14,47 @@ struct QueuedEvent: Codable, Equatable {
     let timestamp: Date
     /// Optional: queues persisted by older SDK versions have none.
     var context: EventContext?
+    /// The anonymous id of the identity that tracked it, captured when `track()` was called. It's sent only with
+    /// that identity's token. Queues saved by older versions have none: they're given the identity stored at launch.
+    var owner: String?
 }
 
-private struct EventBatch: Encodable { let events: [QueuedEvent] }
+/// What goes over the wire: everything but the owner, which only decides which token sends it.
+private struct WireEvent: Encodable {
+    let id: String
+    let name: String
+    let properties: [String: JSONValue]
+    let timestamp: Date
+    let context: EventContext?
+    init(_ e: QueuedEvent) { id = e.id; name = e.name; properties = e.properties; timestamp = e.timestamp; context = e.context }
+}
+
+private struct EventBatch: Encodable {
+    let events: [WireEvent]
+    init(_ events: [QueuedEvent]) { self.events = events.map(WireEvent.init) }
+}
 
 /// Durable track() queue: events are appended to a JSON file, sent in batches of up to 100, and kept across
 /// launches while offline. Each event carries a client id, so a retried batch is de-duplicated by the server.
 actor EventQueue {
     static let nameRegex = try! NSRegularExpression(pattern: "^[A-Za-z0-9_.:\\- ]{1,100}$")
 
+    /// How long a retired identity's token is kept for its unsent events. After that they're dropped.
+    static let retiredLimit: TimeInterval = 7 * 24 * 3600
+
     private let api: APIClient
     private let session: SessionManager
+    private let storage: SnagStorage?
     private let fileURL: URL?
     private let flushAt: Int
     private let maxEvents: Int
     private var events: [QueuedEvent] = []
+    /// Events handed over by `track()`, synchronously and in call order. The actor drains it before anything else,
+    /// so an explicit flush right after track() includes the event.
+    private nonisolated let inbox = Locked<[QueuedEvent]>([])
     private var flushing = false
+    /// Callers waiting on a flush already running get its result.
+    private var waiters: [CheckedContinuation<Bool, Never>] = []
     private var failures = 0
     private var retryAfter: Date?
     private var lastUpload: Date?
@@ -38,17 +63,21 @@ actor EventQueue {
     /// Multiplier in 0.5...1.0 applied to each backoff so devices that failed together don't retry together.
     private let jitter: @Sendable () -> Double
 
-    init(api: APIClient, session: SessionManager, fileURL: URL?, flushAt: Int, maxEvents: Int,
+    init(api: APIClient, session: SessionManager, storage: SnagStorage? = nil, fileURL: URL?, flushAt: Int, maxEvents: Int,
          jitter: @escaping @Sendable () -> Double = { Double.random(in: 0.5...1.0) }) {
         self.jitter = jitter
         self.api = api
         self.session = session
+        self.storage = storage
         self.fileURL = fileURL
         self.flushAt = flushAt
         self.maxEvents = maxEvents
         if let fileURL, let data = try? Data(contentsOf: fileURL),
            let saved = try? APIClient.decoder.decode([QueuedEvent].self, from: data) {
-            events = saved
+            // Older versions saved no owner: the identity stored at launch is the best answer (that's whose token
+            // they would have gone out with).
+            let legacy = storage?.anonymousId
+            events = saved.map { e in var e = e; if e.owner == nil { e.owner = legacy }; return e }
         }
     }
 
@@ -57,7 +86,37 @@ actor EventQueue {
             nameRegex.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) != nil
     }
 
-    var count: Int { events.count }
+    var count: Int { drainInbox(); return events.count }
+
+    /// Called synchronously from `track()`: the event joins the queue in call order.
+    nonisolated func submit(_ name: String, properties: [String: JSONValue], at date: Date, context: EventContext?, owner: String?) {
+        let e = QueuedEvent(id: UUID().uuidString.lowercased(), name: name, properties: properties, timestamp: date,
+                            context: context, owner: owner)
+        inbox.update { $0.append(e) }
+        Task { await self.drainInbox() }
+    }
+
+    private func drainInbox() {
+        let new = inbox.update { v -> [QueuedEvent] in let out = v; v = []; return out }
+        guard !new.isEmpty else { return }
+        for e in new { insert(e) }
+        trim()
+        persist()
+        if events.count >= flushAt, !flushing { Task { await self.flush() } }
+    }
+
+    private func insert(_ event: QueuedEvent) {
+        // Keep the queue sorted by the time track() was called (events are almost always appended at the end).
+        let at = events.lastIndex { $0.timestamp <= event.timestamp }.map { $0 + 1 } ?? 0
+        events.insert(event, at: at)
+    }
+
+    private func trim() {
+        if events.count > maxEvents {
+            Log.warning("Event queue full; dropping \(events.count - maxEvents) oldest event(s)")
+            events.removeFirst(events.count - maxEvents)
+        }
+    }
 
     func setMinFlushInterval(_ seconds: TimeInterval) { minFlushInterval = max(0, seconds) }
 
@@ -69,42 +128,83 @@ actor EventQueue {
         min(pow(2, Double(failures)) * 5, 600) * min(max(jitter, 0.5), 1.0)
     }
 
-    func enqueue(_ name: String, properties: [String: JSONValue], at date: Date = Date(), context: EventContext? = nil) {
+    func enqueue(_ name: String, properties: [String: JSONValue], at date: Date = Date(), context: EventContext? = nil,
+                 owner: String? = nil) {
         // track() hands events over on separate tasks, so they can arrive out of order: keep the queue sorted by
         // the time track() was called (events are almost always appended at the end).
+        drainInbox()
         let event = QueuedEvent(id: UUID().uuidString.lowercased(), name: name, properties: properties, timestamp: date,
-                                context: context)
-        let at = events.lastIndex { $0.timestamp <= date }.map { $0 + 1 } ?? 0
-        events.insert(event, at: at)
-        if events.count > maxEvents {
-            Log.warning("Event queue full; dropping \(events.count - maxEvents) oldest event(s)")
-            events.removeFirst(events.count - maxEvents)
-        }
+                                context: context, owner: owner ?? storage?.anonymousId)
+        insert(event)
+        trim()
         persist()
         if events.count >= flushAt { Task { await self.flush() } }
     }
 
-    /// Send everything queued. Network/server errors keep events for later (with backoff); a 4xx other than
-    /// 401/429 drops the batch, since resending it would fail the same way.
+    /// Send everything queued. Each batch holds one owner's events and goes out with that owner's token: the
+    /// current identity's (re-authenticating if needed), or a retired identity's saved token, never another
+    /// user's. Network and server errors keep events for later, with backoff.
+    /// Returns true when the queue is empty afterwards. `force` (an explicit `Snag.flush()`) skips the client's own
+    /// backoff and flush floor, but never the server's Retry-After pause or the kill switch. A caller arriving while
+    /// a flush runs waits for it and gets its result.
     @discardableResult
-    func flush() async -> Bool {
-        if flushing || events.isEmpty { return events.isEmpty }
+    func flush(force: Bool = false) async -> Bool {
+        drainInbox()
+        pruneRetired()
+        if flushing {
+            return await withCheckedContinuation { waiters.append($0) }
+        }
+        if events.isEmpty { return true }
         let now = api.gate.now()
         // Dormant: keep events on disk, don't grow the backoff. Paused: wait for the server's Retry-After.
         if api.gate.isDormant || api.gate.pausedUntil != nil { return false }
-        if let r = retryAfter, r > now { return false }
-        if let last = lastUpload, minFlushInterval > 0, now.timeIntervalSince(last) < minFlushInterval { return false }
+        if !force {
+            if let r = retryAfter, r > now { return false }
+            if let last = lastUpload, minFlushInterval > 0, now.timeIntervalSince(last) < minFlushInterval { return false }
+        }
         flushing = true
-        defer { flushing = false }
-        while !events.isEmpty {
-            let batch = Array(events.prefix(100))
+        let ok = await sendAll()
+        flushing = false
+        pruneRetired()
+        let w = waiters
+        waiters = []
+        w.forEach { $0.resume(returning: ok) }
+        return ok
+    }
+
+    private func sendAll() async -> Bool {
+        await session.resumePendingIdentify()
+        while let first = events.first {
+            let owner = first.owner
+            let batch = Array(events.prefix { $0.owner == owner }.prefix(100))
             do {
-                try await session.ready()
-                lastUpload = api.gate.now()
-                let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(events: batch))
+                let current = storage?.anonymousId
+                if owner == nil || owner == current {
+                    let g = api.generation
+                    try await session.ready()
+                    // The identity changed while the session opened: these events now belong to a retired owner.
+                    guard api.generation == g, storage?.anonymousId == current else { continue }
+                    lastUpload = api.gate.now()
+                    let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(batch))
+                } else if let owner, let token = storage?.userToken(for: owner) {
+                    lastUpload = api.gate.now()
+                    do {
+                        let _: Empty = try await api.send("POST", "sdk/events", body: EventBatch(batch), token: token)
+                    } catch SnagError.api(let status, _, _) where status == 401 || status == 403 {
+                        Log.warning("Dropping \(batch.count) event(s) from a signed-out user: their session is no longer valid")
+                        removeAll(owner: owner)
+                        continue
+                    }
+                } else {
+                    Log.warning("Dropping \(batch.count) event(s) from a signed-out user: their session isn't available")
+                    removeAll(owner: owner)
+                    continue
+                }
                 remove(batch)
                 failures = 0
                 retryAfter = nil
+            } catch is IdentityChanged {
+                continue
             } catch SnagError.api(let status, let code, let message) where (400..<500).contains(status) && status != 401 && status != 429 {
                 Log.error("Dropping \(batch.count) event(s) rejected by the API (\(code)): \(message)")
                 remove(batch)
@@ -120,6 +220,32 @@ actor EventQueue {
             }
         }
         return true
+    }
+
+    /// Forget retired identities whose events are all sent (or too old to send), and delete their tokens.
+    private func pruneRetired() {
+        guard let storage, !storage.retiredIdentities.isEmpty else { return }
+        let now = api.gate.now()
+        var keep: [RetiredIdentity] = []
+        for r in storage.retiredIdentities {
+            let expired = now.timeIntervalSince(r.retiredAt) > Self.retiredLimit
+            let hasEvents = events.contains { $0.owner == r.anonymousId }
+            if expired && hasEvents {
+                Log.warning("Dropping events from a user who signed out over 7 days ago without a connection")
+                removeAll(owner: r.anonymousId)
+            }
+            if expired || !hasEvents {
+                storage.setUserToken(nil, for: r.anonymousId)
+            } else {
+                keep.append(r)
+            }
+        }
+        if keep != storage.retiredIdentities { storage.retiredIdentities = keep }
+    }
+
+    private func removeAll(owner: String?) {
+        events.removeAll { $0.owner == owner }
+        persist()
     }
 
     private func remove(_ batch: [QueuedEvent]) {

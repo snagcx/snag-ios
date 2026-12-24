@@ -1,0 +1,300 @@
+import XCTest
+@testable import Snag
+
+/// Identity lifecycle (docs/IDENTITY_LIFECYCLE.md): user switches, logout, late responses and event ownership.
+/// The stub issues a token that names its identity ("s:<anonymous id>" for a session, "u:<user id>" after
+/// identify), so every request shows whose credentials it went out with.
+final class IdentityTests: XCTestCase {
+    var storage: MemoryStorage!
+    let offline = Locked<Set<String>>([])
+    /// Uploads the stub accepted: (event name, token).
+    let accepted = Locked<[(String, String)]>([])
+
+    override func setUp() {
+        storage = MemoryStorage()
+        offline.set([])
+        accepted.set([])
+    }
+
+    private func configure(queueFile: Snag.QueueFile = .none) {
+        Snag.configure(appKey: "pk_test_abc", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600,
+                                                                   flushAt: 1000, observePurchases: false, autoCapture: false),
+                       storage: storage, urlSession: StubProtocol.session(), queueFile: queueFile)
+    }
+
+    private func handler(_ r: StubProtocol.Recorded) -> (Int, Any?) {
+        if offline.get().contains(r.path) || offline.get().contains("*") { return (StubProtocol.unreachable, nil) }
+        switch r.path {
+        case "sdk/session":
+            let anon = r.body?["anonymous_id"] as? String ?? "?"
+            let uid = r.body?["user_id"] as? String
+            return (200, sessionJSON(token: "s:\(anon)" + (uid.map { ":\($0)" } ?? ""), userId: uid))
+        case "sdk/identify":
+            let uid = r.body?["user_id"] as? String ?? "?"
+            return (200, sessionJSON(token: "u:\(uid)", userId: uid))
+        case "sdk/events":
+            let names = ((r.body?["events"] as? [[String: Any]]) ?? []).map { $0["name"] as? String ?? "?" }
+            accepted.update { $0 += names.map { ($0, r.headers["X-Snag-User-Token"] ?? "none") } }
+            return (202, ["accepted": names.count])
+        case "sdk/push-token", "sdk/flags": return r.path == "sdk/flags" ? (200, ["flags": [:], "etag": "e"]) : (204, nil)
+        default: return (404, ["error": ["code": "not_found", "message": "nope"]])
+        }
+    }
+
+    private func identify(_ id: String) async -> Result<SnagUser, Error> {
+        await withCheckedContinuation { c in Snag.identify(userId: id) { c.resume(returning: $0) } }
+    }
+
+    private func logout() async -> Result<Void, Error> {
+        await withCheckedContinuation { c in Snag.logout { c.resume(returning: $0) } }
+    }
+
+    private func flush() async -> Result<Void, Error> {
+        await withCheckedContinuation { c in Snag.flush { c.resume(returning: $0) } }
+    }
+
+    /// name → the token of each accepted upload of it.
+    private func uploads() -> [String: [String]] {
+        var out: [String: [String]] = [:]
+        for (name, token) in accepted.get() { out[name, default: []].append(token) }
+        return out
+    }
+
+    /// name → tokens of every attempt, accepted or not.
+    private func attempts() -> [String: [String]] {
+        var out: [String: [String]] = [:]
+        for r in StubProtocol.requests("sdk/events") {
+            for e in (r.body?["events"] as? [[String: Any]]) ?? [] {
+                out[e["name"] as? String ?? "?", default: []].append(r.headers["X-Snag-User-Token"] ?? "none")
+            }
+        }
+        return out
+    }
+
+    private func settle() async { _ = await eventually { Snag.current?.api.userToken != nil } }
+
+    // T01, T05: A's events queued offline are never sent with B's token.
+    func testOfflineEventsOfOneUserNeverGoOutAsTheNext() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await identify("A")
+        offline.set(["sdk/events"])
+        Snag.track("a1"); Snag.track("a2")
+        _ = await flush()
+        _ = await identify("B")
+        Snag.track("b1")
+        offline.set([])
+        _ = await flush()
+        let sent = await eventually { self.uploads()["b1"] != nil && self.uploads()["a2"] != nil }
+        XCTAssertTrue(sent)
+        let u = uploads()
+        XCTAssertEqual(Set(u["a1"]! + u["a2"]!), ["u:A"])
+        XCTAssertEqual(Set(u["b1"]!), ["u:B"])
+        // the retired token is forgotten once its events are out
+        XCTAssertTrue(storage.retiredIdentities.isEmpty)
+    }
+
+    // Anonymous events still merge into the user that session identifies as.
+    func testAnonymousEventsGoOutWithTheIdentifiedSession() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        await settle()
+        offline.set(["sdk/events"])
+        Snag.track("before_login")
+        _ = await flush()
+        _ = await identify("A")
+        offline.set([])
+        _ = await flush()
+        let sent = await eventually { self.uploads()["before_login"] != nil }
+        XCTAssertTrue(sent)
+        // Sent with the anonymous session's token, which the server merged into A.
+        XCTAssertEqual(uploads()["before_login"], ["u:A"])
+    }
+
+    // T02: logout while the launch session is still opening; the late response doesn't come back as current.
+    func testLogoutWhileTheLaunchSessionIsOpening() async throws {
+        StubProtocol.reset(handler)
+        let held = StubProtocol.Hold()
+        let first = Locked(true)
+        StubProtocol.holds.set { r in
+            guard r.path == "sdk/session" else { return nil }
+            return first.update { f -> StubProtocol.Hold? in defer { f = false }; return f ? held : nil }
+        }
+        configure()
+        let launchAnon = try XCTUnwrap(storage.anonymousId)
+        let arrived = await held.waitUntilArrived()
+        XCTAssertTrue(arrived)
+        let done = expectation(description: "logout")
+        Snag.logout { _ in done.fulfill() }
+        let newAnon = try XCTUnwrap(storage.anonymousId)
+        XCTAssertNotEqual(newAnon, launchAnon)
+        held.release()
+        await fulfillment(of: [done], timeout: 3)
+        _ = await eventually { Snag.current?.api.userToken == "s:\(newAnon)" }
+        XCTAssertEqual(Snag.current?.api.userToken, "s:\(newAnon)")
+        XCTAssertEqual(storage.anonymousId, newAnon)
+        XCTAssertNil(Snag.currentUser?.userId)
+    }
+
+    // T03: identify A, then B while A's request is in flight; A's answer arrives last and is discarded.
+    func testLateIdentifyResponseCantOverwriteTheNewerUser() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        await settle()
+        let held = StubProtocol.Hold()
+        StubProtocol.holds.set { r in r.path == "sdk/identify" && r.body?["user_id"] as? String == "A" ? held : nil }
+        let a = expectation(description: "A"), b = expectation(description: "B")
+        let resultA = Locked<Result<SnagUser, Error>?>(nil)
+        Snag.identify(userId: "A") { resultA.set($0); a.fulfill() }
+        let arrived = await held.waitUntilArrived()
+        XCTAssertTrue(arrived)
+        Snag.identify(userId: "B") { _ in b.fulfill() }
+        XCTAssertEqual(storage.userId, "B") // decided in call order, synchronously
+        held.release()
+        await fulfillment(of: [a, b], timeout: 5, enforceOrder: true)
+        XCTAssertThrowsError(try resultA.get()?.get()) // A's late answer was discarded
+        XCTAssertEqual(storage.userId, "B")
+        XCTAssertEqual(Snag.current?.api.userToken, "u:B")
+        XCTAssertEqual(Snag.currentUser?.userId, "B")
+    }
+
+    // Two identify calls back to back: the first gives up without a request, the second wins.
+    func testBackToBackIdentifyCallsEndAsTheLastOne() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        await settle()
+        let a = expectation(description: "A"), b = expectation(description: "B")
+        Snag.identify(userId: "A") { _ in a.fulfill() }
+        Snag.identify(userId: "B") { _ in b.fulfill() }
+        await fulfillment(of: [a, b], timeout: 5, enforceOrder: true)
+        XCTAssertEqual(storage.userId, "B")
+        XCTAssertEqual(Snag.current?.api.userToken, "u:B")
+        XCTAssertFalse(StubProtocol.requests("sdk/identify").contains { $0.body?["user_id"] as? String == "A" })
+    }
+
+    // T30: logout then identify without waiting: B is signed in, and the logout didn't undo it.
+    func testLogoutThenIdentifyWithoutWaiting() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await identify("A")
+        let l = expectation(description: "logout"), i = expectation(description: "identify")
+        Snag.logout { _ in l.fulfill() }
+        Snag.identify(userId: "B") { _ in i.fulfill() }
+        await fulfillment(of: [l, i], timeout: 5, enforceOrder: true)
+        XCTAssertEqual(storage.userId, "B")
+        XCTAssertEqual(Snag.currentUser?.userId, "B")
+        XCTAssertTrue(Snag.current?.api.userToken?.contains("B") ?? false)
+    }
+
+    // Logout works offline: the local identity changes at once and the old user is gone from memory.
+    func testLogoutWhileOffline() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await identify("A")
+        XCTAssertEqual(Snag.currentUser?.userId, "A")
+        offline.set(["*"])
+        let anonBefore = storage.anonymousId
+        let done = expectation(description: "logout")
+        Snag.logout { _ in done.fulfill() }
+        XCTAssertNil(Snag.currentUser)
+        XCTAssertNil(storage.userId)
+        XCTAssertEqual(Snag.unreadCount, 0)
+        XCTAssertNotEqual(storage.anonymousId, anonBefore)
+        XCTAssertNil(Snag.current?.api.userToken)
+        await fulfillment(of: [done], timeout: 5)
+        XCTAssertNil(storage.userId)
+    }
+
+    // An identify made offline completes on the next launch, without another call.
+    func testOfflineIdentifyCompletesOnTheNextLaunch() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        await settle()
+        offline.set(["sdk/identify"])
+        if case .success = await identify("A") { XCTFail("expected the offline identify to fail") }
+        XCTAssertEqual(storage.userId, "A")
+        XCTAssertEqual(storage.pendingIdentify?.userId, "A")
+        offline.set([])
+        configure() // relaunch, same storage
+        let identified = await eventually { Snag.currentUser?.userId == "A" }
+        XCTAssertTrue(identified)
+        XCTAssertEqual(StubProtocol.requests("sdk/session").last?.body?["user_id"] as? String, "A")
+        XCTAssertNil(storage.pendingIdentify)
+    }
+
+    // A refused hash doesn't leave the app without a session: it continues anonymously.
+    func testSavedLoginWithABadHashFallsBackToAnonymous() async throws {
+        StubProtocol.reset { r in
+            if r.path == "sdk/session", r.body?["user_id"] != nil {
+                return (401, ["error": ["code": "identity_verification_failed", "message": "bad hash"]])
+            }
+            return self.handler(r)
+        }
+        storage.anonymousId = "anon_saved"
+        storage.userId = "A"
+        storage.userHash = "wrong"
+        configure()
+        let opened = await eventually { Snag.current?.api.userToken == "s:anon_saved" }
+        XCTAssertTrue(opened)
+        XCTAssertNil(storage.userId)
+    }
+
+    // T28: switching users moves push from A to B.
+    func testPushTokenMovesFromTheOldUserToTheNew() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        Snag.setPushToken(Data([0xab, 0xcd]))
+        _ = await identify("A")
+        _ = await identify("B")
+        let moved = await eventually {
+            StubProtocol.requests("sdk/push-token").contains { $0.method == "PUT" && $0.headers["X-Snag-User-Token"] == "u:B" }
+        }
+        XCTAssertTrue(moved)
+        let delete = StubProtocol.requests("sdk/push-token").first { $0.method == "DELETE" }
+        XCTAssertEqual(delete?.headers["X-Snag-User-Token"], "u:A")
+    }
+
+    // T29: a retired user's token is rejected: their events are dropped, never re-sent under the current user.
+    func testRetiredUsersEventsAreNeverReplayedUnderTheCurrentUser() async throws {
+        StubProtocol.reset { r in
+            if r.path == "sdk/events", r.headers["X-Snag-User-Token"] == "u:A", !self.offline.get().contains("sdk/events") {
+                return (401, ["error": ["code": "unauthorized", "message": "expired"]])
+            }
+            return self.handler(r)
+        }
+        configure()
+        _ = await identify("A")
+        offline.set(["sdk/events"])
+        Snag.track("a1")
+        _ = await flush()
+        _ = await logout()
+        offline.set([])
+        Snag.track("anon1")
+        _ = await flush()
+        let done = await eventually { self.uploads()["anon1"] != nil }
+        XCTAssertTrue(done)
+        let u = uploads()
+        XCTAssertNil(u["a1"]) // never accepted under anyone else
+        XCTAssertEqual(Set(attempts()["a1"] ?? []), ["u:A"]) // tried with A's token only, then dropped
+        let count = await Snag.current!.queue.count
+        XCTAssertEqual(count, 0)
+        XCTAssertTrue(storage.retiredIdentities.isEmpty)
+        XCTAssertNil(storage.tokens.keys.first { k in !k.isEmpty && k != storage.anonymousId && storage.tokens[k]?.hasPrefix("u:A") == true })
+    }
+
+    // T24: a queue saved by an older version (no owner) goes out as the identity stored at launch.
+    func testLegacyQueueEventsBelongToTheStoredIdentity() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("legacy-\(UUID().uuidString).json")
+        let legacy = #"[{"id":"e1","name":"old_event","properties":{},"timestamp":"2026-12-01T10:00:00.000Z"}]"#
+        try Data(legacy.utf8).write(to: file)
+        storage.anonymousId = "anon_legacy"
+        storage.tokens["anon_legacy"] = "u:Legacy"
+        StubProtocol.reset(handler)
+        configure(queueFile: .custom(file))
+        _ = await flush()
+        let sent = await eventually { self.uploads()["old_event"] != nil }
+        XCTAssertTrue(sent)
+        XCTAssertEqual(uploads()["old_event"]?.first, "u:Legacy")
+        try? FileManager.default.removeItem(at: file)
+    }
+}

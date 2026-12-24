@@ -47,7 +47,7 @@ public struct SnagUser: Codable, Equatable, Sendable {
 }
 
 /// Profile fields you can set with `identify(userId:traits:)` or `setTraits(_:)`.
-public struct SnagTraits: Encodable, Equatable, Sendable {
+public struct SnagTraits: Codable, Equatable, Sendable {
     public var email: String?
     public var name: String?
     public var phone: String?

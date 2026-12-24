@@ -15,10 +15,26 @@ final class StubProtocol: URLProtocol {
     /// Answers non-API requests (e.g. images) with raw bytes. Status -1 never answers (a hung server).
     static let raw = Locked<((URLRequest) -> (Int, Data)?)?>(nil)
 
+    /// Holds a request's response until the test releases it, to control the order responses arrive in.
+    final class Hold: @unchecked Sendable {
+        private let sem = DispatchSemaphore(value: 0)
+        let arrived = DispatchSemaphore(value: 0)
+        func release() { sem.signal() }
+        func wait() { sem.wait() }
+        /// Blocks (off the main thread) until the held request has reached the stub.
+        func waitUntilArrived(timeout: TimeInterval = 3) async -> Bool {
+            await withCheckedContinuation { c in
+                DispatchQueue.global().async { c.resume(returning: self.arrived.wait(timeout: .now() + timeout) == .success) }
+            }
+        }
+    }
+    static let holds = Locked<((Recorded) -> Hold?)?>(nil)
+
     static func reset(_ handler: @escaping Handler) {
         state.set((handler, []))
         headers.set { _, _ in [:] }
         raw.set(nil)
+        holds.set(nil)
     }
     static var requests: [Recorded] { state.get().requests }
     static func requests(_ path: String) -> [Recorded] { requests.filter { $0.path == path } }
@@ -47,6 +63,18 @@ final class StubProtocol: URLProtocol {
                            path: request.url!.path.replacingOccurrences(of: "/v1/", with: ""),
                            headers: request.allHTTPHeaderFields ?? [:], body: body)
         let handler = Self.state.update { s -> Handler? in s.requests.append(rec); return s.handler }
+        if let hold = Self.holds.get()?(rec) {
+            hold.arrived.signal()
+            DispatchQueue.global().async { [self] in
+                hold.wait()
+                self.answer(rec, handler)
+            }
+            return
+        }
+        answer(rec, handler)
+    }
+
+    private func answer(_ rec: Recorded, _ handler: Handler?) {
         let (status, json) = handler?(rec) ?? (404, nil)
         if status == Self.unreachable {
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))

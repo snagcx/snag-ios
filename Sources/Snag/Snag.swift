@@ -590,6 +590,8 @@ final class SnagCore: @unchecked Sendable {
         let rt = realtime
         Task { await rt.stop() }
         NotificationCenter.default.post(name: Self.identityRetired, object: self)
+        let clearInApp: @MainActor @Sendable () -> Void = { [weak self] in self?._inApp?.userChanged() }
+        if Thread.isMainThread { MainActor.assumeIsolated { clearInApp() } } else { Task { @MainActor in clearInApp() } }
         return old
     }
 

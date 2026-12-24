@@ -38,6 +38,7 @@ final class SnagCoreTests: XCTestCase {
         let device = try XCTUnwrap(req.body?["device"] as? [String: Any])
         XCTAssertEqual(device["platform"] as? String, "ios")
         XCTAssertEqual(device["sdk_version"] as? String, Snag.sdkVersion)
+        XCTAssertTrue(["store", "test", "debug"].contains(device["build_type"] as? String ?? ""))
         XCTAssertEqual(storage.tokens[anon], "tok_1")
         XCTAssertEqual(storage.deviceId, "dev_1")
     }

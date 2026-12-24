@@ -1,3 +1,8 @@
+## Unreleased
+
+* Sessions report the build type: `store`, `test` (TestFlight, ad hoc or enterprise) or `debug` (simulator or
+  development-signed), so segments, flag rules and workflows can target test builds.
+
 ## 0.2.0 — 2026-12-23
 
 * Feature flags and remote config: `Snag.flag(_:default:)`, `Snag.config(_:default:)` (String, Int, Double, Bool),

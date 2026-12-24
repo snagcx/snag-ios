@@ -258,4 +258,35 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(storage.reportedPurchases.last, "eu_1:6001")
         XCTAssertFalse(storage.reportedPurchases.contains("eu_1:old0"), "the oldest key is dropped")
     }
+
+    // P1-01: automatic syncs say so; a restore is explicit and re-sends purchases already reported.
+    func testAutomaticSyncIsNotExplicitButRestoreIs() async throws {
+        let source = FakeTransactions([tx("8001", "restore")])
+        configure(source)
+        let sent = await eventually { self.posts("restore").count == 1 }
+        XCTAssertTrue(sent)
+        XCTAssertEqual(posts("restore")[0].body?["explicit"] as? Bool, false)
+        let e = expectation(description: "restore")
+        Snag.syncPurchases(restore: true) { r in
+            if case .failure(let err) = r { XCTFail("\(err)") }
+            e.fulfill()
+        }
+        await fulfillment(of: [e], timeout: 3)
+        XCTAssertEqual(posts("restore").count, 2, "a restore re-sends what was already reported")
+        XCTAssertEqual(posts("restore")[1].body?["explicit"] as? Bool, true)
+    }
+
+    func testExplicitReportFailureIsSurfaced() async throws {
+        configure(FakeTransactions())
+        let ready = await eventually { Snag.currentUser != nil }
+        XCTAssertTrue(ready)
+        purchaseStatus.set(["fail.jws.9001": 503])
+        let ok = await Snag.current!.purchases.reportExplicitly([tx("9001", "fail")])
+        XCTAssertFalse(ok)
+        XCTAssertEqual(posts("fail").first?.body?["explicit"] as? Bool, true)
+        purchaseStatus.set([:])
+        let retried = await Snag.current!.purchases.reportExplicitly([tx("9001", "fail")])
+        XCTAssertTrue(retried)
+    }
+
 }

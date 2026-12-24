@@ -57,11 +57,12 @@ final class SnagCoreTests: XCTestCase {
         Snag.track("snag_reserved") // rejected locally
         Snag.track("bad/name")      // rejected locally
         Snag.track("offer_viewed", properties: ["offer": "annual_save50"])
-        let sent = await eventually { !StubProtocol.requests("sdk/events").isEmpty }
+        // The session opening can flush after the first event, so they may arrive in more than one batch.
+        let uploaded = { StubProtocol.requests("sdk/events").flatMap { ($0.body?["events"] as? [[String: Any]]) ?? [] } }
+        let sent = await eventually { uploaded().count >= 3 }
         XCTAssertTrue(sent)
-        let req = StubProtocol.requests("sdk/events")[0]
-        XCTAssertEqual(req.headers["X-Snag-User-Token"], "tok_1")
-        let events = try XCTUnwrap(req.body?["events"] as? [[String: Any]])
+        XCTAssertEqual(Set(StubProtocol.requests("sdk/events").map { $0.headers["X-Snag-User-Token"] }), ["tok_1"])
+        let events = uploaded()
         XCTAssertEqual(events.map { $0["name"] as? String }, ["session_completed", "paywall_viewed", "offer_viewed"])
         XCTAssertEqual((events[0]["properties"] as? [String: Any])?["minutes"] as? Int, 10)
         XCTAssertEqual(Set(events.compactMap { $0["id"] as? String }).count, 3)

@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.1 — 2026-12-24
 
 * Sessions report the build type: `store`, `test` (TestFlight, ad hoc or enterprise) or `debug` (simulator or
   development-signed), so segments, flag rules and workflows can target test builds.

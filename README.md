@@ -8,7 +8,7 @@ In Xcode, choose **File → Add Package Dependencies**, enter `https://github.co
 library to your app target. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.0")
+.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.1")
 ```
 
 ## Quickstart

@@ -159,3 +159,108 @@ final class ChatTests: XCTestCase {
                        "ws://127.0.0.1:8010/v1/realtime?app_key=pk_1&user_token=t")
     }
 }
+
+/// Messenger and in-app state across user changes, and one conversation per first send (review items 10, 11).
+@MainActor
+final class UserChangeUITests: XCTestCase {
+    func testTwoQuickFirstMessagesShareOneConversation() async throws {
+        let creates = Locked(0)
+        StubProtocol.reset { r in
+            switch (r.method, r.path) {
+            case (_, "sdk/session"): return (200, sessionJSON())
+            case ("POST", "sdk/conversations"):
+                creates.update { $0 += 1 }
+                Thread.sleep(forTimeInterval: 0.1)
+                var c = convJSON(id: "conv_new")
+                c["message"] = messageJSON(id: "m1", conv: "conv_new", body: r.body?["body"] as? String ?? "",
+                                           clientId: r.body?["client_id"] as? String ?? "")
+                return (201, c)
+            case ("POST", "sdk/conversations/conv_new/messages"):
+                return (201, messageJSON(id: "m2", conv: "conv_new", body: r.body?["body"] as? String ?? "",
+                                         clientId: r.body?["client_id"] as? String ?? "", at: "2026-11-23T10:05:00.000Z"))
+            default: return (204, nil)
+            }
+        }
+        Snag.configure(appKey: "pk_test_chat", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600),
+                       storage: MemoryStorage(), urlSession: StubProtocol.session(), queueFile: .none)
+        let store = ConversationStore(core: Snag.current!, conversationId: nil)
+        store.draft = "first"; store.send()
+        store.draft = "second"; store.send()
+        let done = await eventually { store.items.count == 2 && store.items.allSatisfy { if case .message = $0 { return true }; return false } }
+        XCTAssertTrue(done)
+        XCTAssertEqual(creates.get(), 1)
+        XCTAssertEqual(store.conversationId, "conv_new")
+        XCTAssertEqual(StubProtocol.requests("sdk/conversations/conv_new/messages").first?.body?["body"] as? String, "second")
+    }
+
+    func testLogoutClearsMessengerAndInApp() async throws {
+        let presenter = FakePresenter()
+        InAppPresenterInstaller.factory = { _ in presenter }
+        StubProtocol.reset { r in
+            switch (r.method, r.path) {
+            case (_, "sdk/session"): return (200, sessionJSON())
+            case ("GET", "sdk/inapp"): return (200, ["data": [inappJSON(id: "iam_1"), inappJSON(id: "iam_2")]])
+            case ("GET", "sdk/conversations"): return (200, ["data": [convJSON(unread: 2)], "next_cursor": NSNull()])
+            case ("GET", "sdk/conversations/conv_1"): return (200, convJSON())
+            case ("GET", "sdk/conversations/conv_1/messages"):
+                return (200, ["data": [messageJSON(id: "msg_a", author: "agent", body: "Your refund is on its way")], "has_more": false])
+            default: return (204, nil)
+            }
+        }
+        Snag.configure(appKey: "pk_test_chat", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600),
+                       storage: MemoryStorage(), urlSession: StubProtocol.session(), queueFile: .none)
+        let core = Snag.current!
+        let shown = await eventually { presenter.shown.count == 1 }
+        XCTAssertTrue(shown)
+        let home = MessengerStore(core: core)
+        await home.refresh()
+        XCTAssertEqual(home.conversations.count, 1)
+        let thread = ConversationStore(core: core, conversationId: "conv_1")
+        await thread.load()
+        XCTAssertEqual(thread.items.count, 1)
+
+        Snag.logout()
+        let cleared = await eventually { home.conversations.isEmpty && thread.items.isEmpty && thread.conversation == nil }
+        XCTAssertTrue(cleared)
+        XCTAssertNil(core.inApp.current)
+        // The old message's late callback reports nothing and doesn't show the old queue.
+        presenter.finish?(.clicked(buttonIndex: 0))
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(StubProtocol.requests.filter { $0.path.hasPrefix("sdk/inapp/") && $0.body?["type"] as? String == "clicked" }.count, 0)
+        // A thread from the old user won't send.
+        thread.draft = "still there?"
+        thread.send()
+        XCTAssertTrue(thread.items.isEmpty)
+    }
+
+    func testInAppReportsOneOutcomeAndSkipsExpiredMessages() async throws {
+        let presenter = FakePresenter()
+        InAppPresenterInstaller.factory = { _ in presenter }
+        StubProtocol.reset { r in
+            r.path == "sdk/session" ? (200, sessionJSON()) : r.path == "sdk/inapp" ? (200, ["data": []]) : (204, nil)
+        }
+        Snag.configure(appKey: "pk_test_chat", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600),
+                       storage: MemoryStorage(), urlSession: StubProtocol.session(), queueFile: .none)
+        let inApp = Snag.current!.inApp
+        let ready = await eventually { inApp.presenter != nil }
+        XCTAssertTrue(ready)
+        var clock = Date()
+        inApp.now = { clock }
+        var soon = inappJSON(id: "soon"); soon["expires_at"] = ISO8601DateFormatter().string(from: clock.addingTimeInterval(60))
+        inApp.receive([SnagInAppMessage(JSONValue(any: inappJSON(id: "first")).objectValue!)!,
+                       SnagInAppMessage(JSONValue(any: soon).objectValue!)!])
+        XCTAssertEqual(presenter.shown.map(\.id), ["first"])
+        // Two outcomes for one message: only the first counts.
+        let finish = presenter.finish
+        finish?(.clicked(buttonIndex: 1))
+        finish?(.dismissed)
+        // "soon" expires while "first" is on screen and the dismiss animation runs.
+        clock = clock.addingTimeInterval(120)
+        try await Task.sleep(nanoseconds: 900_000_000)
+        XCTAssertEqual(presenter.shown.map(\.id), ["first"])
+        let clicked = await eventually { StubProtocol.requests("sdk/inapp/first/events").contains { $0.body?["type"] as? String == "clicked" } }
+        XCTAssertTrue(clicked)
+        let all = StubProtocol.requests("sdk/inapp/first/events").compactMap { $0.body?["type"] as? String }
+        XCTAssertEqual(all.filter { $0 != "shown" }, ["clicked"])
+    }
+}

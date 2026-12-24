@@ -76,9 +76,10 @@ simulators (item 8). They need a person at a simulator or device.
 * **ads.snag.cx**: not set up. Needs a DNS record to the API, the host allowed in Django, and an SDK option for
   self-hosted setups. Until then the SnagAds manifest can't list a tracking domain.
 * **Push token on a new user**: `PUT /sdk/push-token` already detaches the token from any other device.
-* **`/sdk/identify` when the token belongs to another user**: identify merges the token's anonymous user into the
-  identified one; a token already resolving to another identified user is re-pointed. The SDK now always opens a
-  fresh anonymous identity before identifying a different user, so this no longer happens from 0.2.2.
+* **`/sdk/identify` when the token belongs to another user**: checked in `endusers/services.identify`. An anonymous
+  token is merged into the identified user (or becomes them). A token that already belongs to a *different*
+  identified user is not merged: the server returns the other user (created if new) with no data moved. From 0.2.2
+  the SDK opens a fresh anonymous identity before identifying a different user, so it doesn't send that case.
 * **Naming rejected events**: the events endpoint rejects the whole batch without saying which event; the SDK splits
   to find it. A per-event error list would save requests.
 * **No device data to Meta without ATT**: the SDK no longer sends any for those users. The server still forwards

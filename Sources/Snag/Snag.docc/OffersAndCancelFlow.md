@@ -61,7 +61,8 @@ StoreKit testing returned no products in our runs, even for known-good configura
 
 With ``SnagOptions/observePurchases`` on (the default), the SDK reports the user's StoreKit 2 current entitlements
 on launch, foreground re-open and identify (not the anonymous session after logout), and listens to `Transaction.updates`, so Snag can link App Store
-subscriptions to the user. The server verifies each signed transaction; Snag never finishes transactions. Each
+subscriptions to the user. The server verifies each signed transaction. Snag finishes only the purchases it makes
+itself (``Snag/redeemOffer(_:appAccountToken:completion:)`` without a ``Snag/purchaseHandler``). Each
 purchase is reported once per Snag user, and failures are logged and retried on the next sync.
 
 Tag your own purchases with the Snag user's token, and call ``Snag/syncPurchases(completion:)`` to report right away:

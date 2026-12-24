@@ -38,7 +38,7 @@ struct StoreKitTransactionSource: TransactionSource {
     }
 
     /// The server verifies the JWS, so unverified results are reported too. Never `finish()`ed here: the app (or its
-    /// purchases SDK) owns that.
+    /// purchases SDK) owns that. The one exception is `redeemOffer` without a `purchaseHandler` (Offers.swift).
     static func map(_ r: VerificationResult<Transaction>) -> StoreTransaction {
         let t = r.unsafePayloadValue
         return StoreTransaction(transactionId: String(t.id), jws: r.jwsRepresentation, details: details(t))

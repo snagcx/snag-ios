@@ -126,8 +126,13 @@ Snag reads subscription state from the App Store and links each purchase to the 
 `SnagOptions.observePurchases` (on by default) the SDK reports the user's StoreKit 2 current entitlements after
 launch, foreground re-open and `identify` (not
 the anonymous session after `logout`, so a signed-in user's subscription isn't moved to it), and listens to `Transaction.updates` while configured. It sends the signed
-transaction to Snag, which verifies it. Snag never calls `finish()`, so your app or purchases SDK still owns
-transactions. Each purchase is reported once per Snag user. Failures are logged and retried on the next sync.
+transaction to Snag, which verifies it. Snag only calls `finish()` on purchases it makes itself (`redeemOffer`
+without a `purchaseHandler`); everything else your app or purchases SDK finishes. Each purchase is reported once per
+Snag user. Failures are logged and retried on the next sync.
+
+For a purchase your app makes, call `Snag.report(transaction:)` with the result so Snag links it right away
+(`Transaction.updates` doesn't include it). For a "Restore purchases" button, call
+`Snag.syncPurchases(restore: true)` after `AppStore.sync()`.
 
 Pass Snag's `appAccountToken` when you sell so the App Store ties the purchase to this user (`redeemOffer` does
 this for you):

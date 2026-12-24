@@ -127,6 +127,39 @@ final class ConversionValueTests: XCTestCase {
         XCTAssertEqual(e2.window0.coarse, .medium)
     }
 
+    // A failed registration retried on the next launch must not lower a value set in between.
+    func testRegistrationRetryNeverLowersTheValue() {
+        let storage = MemoryStorage()
+        let install = Date(timeIntervalSince1970: 1_767_261_600)
+        storage.installTime = install
+        let clock = Locked(install)
+        let u1 = RecordingUpdater()
+        u1.succeed.set(false)
+        let e1 = makeEngine(storage, u1, clock: clock)
+        e1.registerInstallIfNeeded()
+        XCTAssertFalse(storage.installRegistered)
+        e1.signal("trial_started") // fine 5
+        clock.set(install.addingTimeInterval(3600))
+        let u2 = RecordingUpdater()
+        makeEngine(storage, u2, clock: clock).registerInstallIfNeeded()
+        XCTAssertEqual(u2.calls.get(), [ConversionUpdate(window: 0, fine: 5, coarse: .medium, lock: false)])
+        XCTAssertTrue(storage.installRegistered)
+    }
+
+    func testAdAttributionKitUpdatesRunInOrder() async {
+        let order = Locked<[Int]>([])
+        for i in 0..<20 {
+            AAKQueue.enqueue {
+                try? await Task.sleep(nanoseconds: UInt64((20 - i) * 1_000_000)) // earlier ones are slower
+                order.update { $0.append(i) }
+                return i != 19
+            }
+        }
+        await AAKQueue.drain()
+        XCTAssertEqual(order.get(), Array(0..<20))
+        XCTAssertEqual(AAKQueue.lastSucceeded.get(), false)
+    }
+
     func testTransactionIdsAreBounded() {
         let storage = MemoryStorage()
         storage.installTime = Date()

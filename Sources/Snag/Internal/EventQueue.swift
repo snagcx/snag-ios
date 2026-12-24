@@ -72,13 +72,31 @@ actor EventQueue {
         self.fileURL = fileURL
         self.flushAt = flushAt
         self.maxEvents = maxEvents
-        if let fileURL, let data = try? Data(contentsOf: fileURL),
-           let saved = try? APIClient.decoder.decode([QueuedEvent].self, from: data) {
-            // Older versions saved no owner: the identity stored at launch is the best answer (that's whose token
-            // they would have gone out with).
-            let legacy = storage?.anonymousId
-            events = saved.map { e in var e = e; if e.owner == nil { e.owner = legacy }; return e }
+        // Older versions saved no owner: the identity stored at launch is the best answer (that's whose token they
+        // would have gone out with). Read now, before anything can change it; the file itself loads off this thread.
+        legacyOwner = storage?.anonymousId
+        Task { await self.loadSaved() }
+    }
+
+    private let legacyOwner: String?
+    private var loaded = false
+
+    /// Reads the saved queue on the actor, not in configure() (decoding 1,000 events took ~37 ms on an M4; see
+    /// docs/PERFORMANCE_BENCHMARKS.md). Runs before anything else touches `events`, so nothing is overwritten.
+    private func loadSaved() {
+        guard !loaded else { return }
+        loaded = true
+        guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return }
+        guard let saved = try? APIClient.decoder.decode([QueuedEvent].self, from: data) else {
+            Log.warning("The saved event queue couldn't be read and was discarded")
+            return
         }
+        let legacy = legacyOwner
+        let restored = saved.map { e in var e = e; if e.owner == nil { e.owner = legacy }; return e }
+        let newer = events
+        events = restored
+        for e in newer { insert(e) }
+        trim()
     }
 
     static func validate(_ name: String) -> Bool {
@@ -97,6 +115,7 @@ actor EventQueue {
     }
 
     private func drainInbox() {
+        loadSaved()
         let new = inbox.update { v -> [QueuedEvent] in let out = v; v = []; return out }
         guard !new.isEmpty else { return }
         for e in new { insert(e) }

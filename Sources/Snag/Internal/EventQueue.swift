@@ -224,7 +224,7 @@ actor EventQueue {
             } catch is IdentityChanged {
                 continue
             } catch SnagError.api(let status, let code, let message) where Self.isPermanent(status) {
-                Log.error("Dropping \(batch.count) event(s) rejected by the API (\(code), \(status)): \(message)")
+                Log.error("Dropping \(batch.count) event(s) rejected by the API (\(code), \(status)):", serverMessage: message)
                 remove(batch)
             } catch {
                 if api.gate.isDormant { return false }
@@ -271,7 +271,7 @@ actor EventQueue {
             remove(encodable)
         } catch SnagError.api(let status, let code, let message) where Self.isSplittable(status) {
             if encodable.count == 1 || budget <= 0 {
-                Log.error("Dropping \(encodable.count) event(s) rejected by the API (\(code), \(status)): \(message)")
+                Log.error("Dropping \(encodable.count) event(s) rejected by the API (\(code), \(status)):", serverMessage: message)
                 remove(encodable)
                 return
             }

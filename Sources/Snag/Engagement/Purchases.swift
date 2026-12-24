@@ -171,7 +171,7 @@ actor PurchaseObserver {
             } catch let SnagError.api(status, code, message) where Self.isPermanent(status: status, code: code) {
                 // Retrying won't help (bad payload, signature, wrong app): don't send it again.
                 markReported(key)
-                Log.warning("Snag rejected App Store transaction \(t.transactionId): \(status) \(code) \(message)")
+                Log.warning("Snag rejected App Store transaction \(t.transactionId): \(status) \(code)", serverMessage: message)
             } catch {
                 ok = false
                 Log.info("Couldn't report App Store transaction \(t.transactionId), will retry: \(error.localizedDescription)")

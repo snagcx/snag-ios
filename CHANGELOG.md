@@ -1,3 +1,47 @@
+## 0.2.2 — unreleased
+
+Reliability and privacy fixes from two SDK reviews. No source changes needed; see "Behavior changes".
+
+**Identity**
+* Logout and user switches take effect immediately, even offline: the cached user, unread count, flags, realtime,
+  in-app messages and messenger are cleared before any request. `identify`, `logout` and `setTraits` run in call
+  order, and a late response can no longer restore an older user.
+* Events are sent only with the token of the user who tracked them. Offline events from user A are no longer sent
+  as user B after a switch.
+* An `identify` made offline completes on the next launch. A saved login whose hash is rejected continues anonymously.
+* Push moves from the old user to the new one on a switch.
+* The identity-verification hash moved from UserDefaults to the Keychain (migrated automatically).
+
+**Events**
+* `Snag.flush()` includes events tracked just before it and reports whether they were delivered.
+* NaN and infinite numbers become `null` instead of blocking the queue. One rejected event no longer drops the whole
+  batch. 408 is retried.
+* The saved queue loads off the `configure()` path (36 ms → 0.02 ms with 1,000 saved events on an M4).
+* IDs with spaces, `/`, `?`, `#` or non-ASCII characters no longer crash on iOS 15–16 (e.g. `redeemOffer("annual save")`).
+
+**Purchases**
+* New `Snag.report(transaction:)` for purchases your app makes, and `Snag.syncPurchases(restore: true)` for restores.
+* Automatic syncs no longer move a purchase from a signed-in user to an anonymous one (needs the December 24
+  backend). `redeemOffer` reports its purchase immediately.
+
+**Messenger and in-app messages**
+* Two quick first messages create one conversation. A reply push while the messenger is open opens that thread.
+  Loading older messages keeps your place.
+* An in-app message reports exactly one outcome; expired messages are skipped before display.
+* The cancel flow no longer leaks its view controller.
+
+**Attribution and privacy**
+* SnagAds sends device identifiers only when ATT is authorized and `setTrackingAllowed` is true; otherwise only the
+  status.
+* A SKAN registration retry can't lower the conversion value; AdAttributionKit updates are applied in order.
+* Privacy manifests: core declares purchase history and phone number; SnagAds marks its data as linked.
+* Server error text is redacted in device logs.
+
+**Behavior changes**
+* `Snag.flush` completion now fails when events couldn't be delivered (it used to always succeed).
+* After `logout()`, `Snag.currentUser` is nil immediately rather than after the new session opens.
+* Users who denied tracking no longer send IDFV or device details through SnagAds.
+
 ## 0.2.1 — 2026-12-24
 
 * Sessions report the build type: `store`, `test` (TestFlight, ad hoc or enterprise) or `debug` (simulator or

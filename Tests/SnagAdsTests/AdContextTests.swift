@@ -41,11 +41,11 @@ final class AdContextTests: XCTestCase {
     }
 
     func testBodyShape() throws {
-        let body = try json(AdContext.make(inputs(att: .denied, idfv: nil)))
+        let body = try json(AdContext.make(inputs(att: .authorized, idfa: nil, idfv: nil)))
         XCTAssertEqual(body["install_id"] as? String, "6f1c1e8b-2c3b-4a55-9d34-0a9e2b7c1d11")
         XCTAssertTrue(body["idfv"] is NSNull)
         XCTAssertTrue(body["idfa"] is NSNull)
-        XCTAssertEqual(body["att_status"] as? String, "denied")
+        XCTAssertEqual(body["att_status"] as? String, "authorized")
         XCTAssertEqual(body["tracking_allowed"] as? Bool, true)
         XCTAssertEqual(body["bundle_id"] as? String, "com.example.app")
         XCTAssertEqual(body["app_version"] as? String, "2.4.0")
@@ -65,6 +65,18 @@ final class AdContextTests: XCTestCase {
         }
         XCTAssertEqual(try json(AdContext.make(inputs(att: .notDetermined)))["att_status"] as? String, "not_determined")
         XCTAssertEqual(try json(AdContext.make(inputs(att: .notApplicable)))["att_status"] as? String, "not_applicable")
+    }
+
+    // Without ATT, or with the in-app setting off, only the status goes out: no IDFV, IDFA or device details.
+    func testOnlyTheStatusWithoutPermissionToTrack() throws {
+        var optedOut = inputs(att: .authorized)
+        optedOut.trackingAllowed = false
+        for i in [inputs(att: .denied), inputs(att: .restricted), inputs(att: .notDetermined), inputs(att: .notApplicable), optedOut] {
+            let body = try json(AdContext.make(i))
+            XCTAssertEqual(Set(body.keys), ["install_id", "att_status", "tracking_allowed"], i.attStatus.rawValue)
+        }
+        XCTAssertEqual(try json(AdContext.make(optedOut))["tracking_allowed"] as? Bool, false)
+        XCTAssertEqual(Set(try json(AdContext.make(inputs(att: .authorized))).keys).count, 17)
     }
 
     func testOSVersionIsNumeric() {

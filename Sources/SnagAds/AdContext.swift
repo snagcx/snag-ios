@@ -31,6 +31,9 @@ struct AdContext: Encodable, Equatable, Sendable {
     var screenH: Int?
     var screenScale: Double?
     var cpuCores: Int
+    /// Tracking isn't permitted (ATT not authorized, or the in-app setting off): only the status goes out, so the
+    /// server knows to stop forwarding this device, and no identifier or device detail.
+    var minimal = false
 
     enum CodingKeys: String, CodingKey {
         case idfv, idfa, locale
@@ -61,7 +64,14 @@ struct AdContext: Encodable, Equatable, Sendable {
         var cpuCores: Int
     }
 
+    /// Full context only when ATT is authorized and the in-app setting allows tracking; otherwise the minimal body.
     static func make(_ i: Inputs) -> AdContext {
+        guard i.attStatus == .authorized, i.trackingAllowed else {
+            return AdContext(installId: i.installId, idfv: nil, idfa: nil, attStatus: i.attStatus,
+                             trackingAllowed: i.trackingAllowed, bundleId: "", appVersion: "", appBuild: "", osVersion: "",
+                             deviceModel: "", locale: "", tzAbbrev: "", deviceTz: "", screenW: nil, screenH: nil,
+                             screenScale: nil, cpuCores: 0, minimal: true)
+        }
         var idfa: String? = nil
         if i.attStatus == .authorized, let raw = i.rawIDFA?.uppercased(), !raw.isEmpty, raw != zeroIDFA { idfa = raw }
         return AdContext(installId: i.installId, idfv: i.idfv?.isEmpty == false ? i.idfv : nil, idfa: idfa,
@@ -80,10 +90,11 @@ struct AdContext: Encodable, Equatable, Sendable {
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(installId, forKey: .installId)
-        try c.encode(idfv, forKey: .idfv)
-        try c.encode(idfa, forKey: .idfa)
         try c.encode(attStatus, forKey: .attStatus)
         try c.encode(trackingAllowed, forKey: .trackingAllowed)
+        if minimal { return }
+        try c.encode(idfv, forKey: .idfv)
+        try c.encode(idfa, forKey: .idfa)
         try c.encode(bundleId, forKey: .bundleId)
         try c.encode(appVersion, forKey: .appVersion)
         try c.encode(appBuild, forKey: .appBuild)

@@ -14,7 +14,9 @@ import AdSupport
 ///
 /// Collecting it is tracking under Apple's definition, so it lives in this separate module with its own privacy
 /// manifest; the core `Snag` product stays tracking-free. Snag never shows the ATT prompt: show it yourself, then
-/// call `Snag.trackingAuthorizationDidChange()`.
+/// call `Snag.trackingAuthorizationDidChange()`. Device identifiers and details are sent only when the user allowed
+/// tracking (ATT authorized) and `setTrackingAllowed` is true; otherwise only the status is sent, which stops
+/// forwarding for this device.
 ///
 /// ```swift
 /// import Snag
@@ -86,7 +88,6 @@ public enum SnagAds {
             screenW: nil, screenH: nil, screenScale: nil,
             cpuCores: ProcessInfo.processInfo.activeProcessorCount)
         #if os(iOS)
-        inputs.idfv = UIDevice.current.identifierForVendor?.uuidString
         #if canImport(AppTrackingTransparency)
         switch ATTrackingManager.trackingAuthorizationStatus {
         case .authorized: inputs.attStatus = .authorized
@@ -96,11 +97,11 @@ public enum SnagAds {
         @unknown default: inputs.attStatus = .notDetermined
         }
         #endif
+        // Without permission to track, nothing identifying is even read: AdContext.make sends only the status.
+        guard inputs.attStatus == .authorized, trackingAllowed else { return inputs }
+        inputs.idfv = UIDevice.current.identifierForVendor?.uuidString
         #if canImport(AdSupport)
-        // Read only when authorized; it is all zeros otherwise anyway.
-        if inputs.attStatus == .authorized {
-            inputs.rawIDFA = ASIdentifierManager.shared().advertisingIdentifier.uuidString
-        }
+        inputs.rawIDFA = ASIdentifierManager.shared().advertisingIdentifier.uuidString
         #endif
         let screen = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
         if let screen {

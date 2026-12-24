@@ -190,3 +190,45 @@ final class EventDeliveryTests: XCTestCase {
         XCTAssertEqual(names, ["after_corruption"])
     }
 }
+
+/// Ids and search text in URLs (review item 6): never a crash, never a changed or truncated value.
+final class URLEncodingTests: XCTestCase {
+    let api = APIClient(baseURL: URL(string: "https://api.test")!, appKey: "pk_test")
+
+    func testIdsStayOneSegment() throws {
+        for id in ["annual save", "a/b", "what?", "x#y", "café-ü", "日本", "100%"] {
+            let u = try api.url("sdk/offers/\(id.pathSegment)/signature")
+            let parts = u.absoluteString.components(separatedBy: "/")
+            XCTAssertEqual(parts.suffix(2).first.flatMap { $0.removingPercentEncoding }, id, id)
+            XCTAssertEqual(u.pathComponents.suffix(2).first, id, id)
+        }
+    }
+
+    func testSearchTextSurvivesIntact() throws {
+        for q in ["billing & refunds", "c++", "a=b", "50% off #1"] {
+            let u = try api.url("sdk/help/articles?q=\(q.queryValue)")
+            let item = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first
+            XCTAssertEqual(item?.name, "q")
+            // URLComponents leaves "+" alone; servers read "+" in a query as a space, so it must arrive as %2B.
+            XCTAssertEqual(item?.value, q)
+            if q.contains("+") { XCTAssertTrue(u.absoluteString.contains("%2B")) }
+        }
+    }
+
+    func testOfferIdWithASpaceGoesOutWithoutCrashing() async throws {
+        StubProtocol.reset { r in
+            switch r.path {
+            case "sdk/session": return (200, sessionJSON())
+            default: return (200, ["id": "x"])
+            }
+        }
+        let storage = MemoryStorage()
+        Snag.configure(appKey: "pk_test_abc", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600,
+                                                                   observePurchases: false, autoCapture: false),
+                       storage: storage, urlSession: StubProtocol.session(), queueFile: .none)
+        let core = try XCTUnwrap(Snag.current)
+        try? await core.engagement.redeemed(offerId: "annual save")
+        let hit = await eventually { StubProtocol.requests.contains { $0.path == "sdk/offers/annual save/redeemed" } }
+        XCTAssertTrue(hit)
+    }
+}

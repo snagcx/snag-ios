@@ -644,7 +644,7 @@ final class SnagCore: @unchecked Sendable {
     func reportOpened(deliveryId: String) async {
         do {
             try await session.ready()
-            try await api.sendVoid("POST", "sdk/deliveries/\(deliveryId)/opened")
+            try await api.sendVoid("POST", "sdk/deliveries/\(deliveryId.pathSegment)/opened")
         } catch {
             Log.info("Couldn't report push open: \(error.localizedDescription)")
         }

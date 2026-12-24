@@ -95,9 +95,13 @@ final class APIClient: @unchecked Sendable {
         do { return try Self.decoder.decode(T.self, from: out) } catch { throw SnagError.decoding("\(path): \(error)") }
     }
 
-    func url(_ path: String) -> URL {
+    /// `path` is already encoded: ids go in through `String.pathSegment` and query values through `queryValue`.
+    func url(_ path: String) throws -> URL {
         // Paths may carry a query string, which appendingPathComponent would escape.
-        URL(string: baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/v1/" + path)!
+        guard let u = URL(string: baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/v1/" + path) else {
+            throw SnagError.api(status: 0, code: "invalid_url", message: "Couldn't build a URL for this request")
+        }
+        return u
     }
 
     private func raw(_ method: String, _ path: String, body: (any Encodable)?, authenticated: Bool,
@@ -106,7 +110,7 @@ final class APIClient: @unchecked Sendable {
         try gate.admit(path)
         let (generation, current) = identity.get()
         let sent = pinned ?? current
-        var req = URLRequest(url: url(path))
+        var req = URLRequest(url: try url(path))
         req.httpMethod = method
         req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -144,6 +148,17 @@ final class APIClient: @unchecked Sendable {
 }
 
 struct Empty: Codable {}
+
+extension String {
+    private static let unreserved = CharacterSet(charactersIn:
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+
+    /// One URL path segment: everything but ASCII letters, digits and `-._~` is percent-encoded, so an id with a
+    /// space, `/`, `?`, `#` or non-ASCII characters stays one segment and never fails to make a URL.
+    var pathSegment: String { addingPercentEncoding(withAllowedCharacters: Self.unreserved) ?? "" }
+    /// A query value: same rule, so `&`, `+` and `=` survive (`billing & refunds`, `c++`).
+    var queryValue: String { pathSegment }
+}
 
 /// The identity changed (logout or another user) while this call was in flight; its result was discarded.
 struct IdentityChanged: Error, LocalizedError {

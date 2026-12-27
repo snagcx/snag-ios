@@ -1,3 +1,10 @@
+## 0.2.4 — 2026-12-27
+
+**Identity**
+* New `Snag.deleteUser()` for in-app account deletion: erases the user's data in Snag, drops their queued events,
+  and starts a fresh anonymous user, as `logout` does. If Snag can't be reached it fails and changes nothing, so it
+  can be called again. Matches the Android SDK.
+
 ## 0.2.3 — 2026-12-24
 
 **SnagAds**

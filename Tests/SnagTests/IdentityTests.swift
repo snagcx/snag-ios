@@ -205,6 +205,43 @@ final class IdentityTests: XCTestCase {
         XCTAssertNil(storage.userId)
     }
 
+    // deleteUser erases on the server, drops the erased user's queued events, and starts a new anonymous user.
+    func testDeleteUserErasesAndDropsTheirQueuedEvents() async throws {
+        let deleted = Locked<[String]>([])
+        StubProtocol.reset { r in
+            if r.path == "sdk/user/delete" {
+                deleted.update { $0.append(r.headers["X-Snag-User-Token"] ?? "none") }
+                return (204, nil)
+            }
+            return self.handler(r)
+        }
+        configure()
+        _ = await identify("A")
+        offline.set(["sdk/events"])
+        Snag.track("before_delete")
+        let anonBefore = storage.anonymousId
+        let done: Result<Void, Error> = await withCheckedContinuation { c in Snag.deleteUser { c.resume(returning: $0) } }
+        if case .failure(let e) = done { XCTFail("deleteUser failed: \(e)") }
+        XCTAssertEqual(deleted.get(), ["u:A"])
+        XCTAssertNil(storage.userId)
+        XCTAssertNotEqual(storage.anonymousId, anonBefore)
+        XCTAssertFalse(storage.retiredIdentities.contains { $0.anonymousId == anonBefore })
+        offline.set([])
+        _ = await flush()
+        XCTAssertNil(uploads()["before_delete"], "an erased user's events must not be sent")
+    }
+
+    // When Snag can't be reached, deleteUser fails and nothing changes locally: the app can call it again.
+    func testDeleteUserOfflineChangesNothing() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await identify("A")
+        offline.set(["sdk/user/delete"])
+        let done: Result<Void, Error> = await withCheckedContinuation { c in Snag.deleteUser { c.resume(returning: $0) } }
+        if case .success = done { XCTFail("expected deleteUser to fail offline") }
+        XCTAssertEqual(storage.userId, "A")
+    }
+
     // An identify made offline completes on the next launch, without another call.
     func testOfflineIdentifyCompletesOnTheNextLaunch() async throws {
         StubProtocol.reset(handler)
@@ -294,7 +331,10 @@ final class IdentityTests: XCTestCase {
         _ = await flush()
         let sent = await eventually { self.uploads()["old_event"] != nil }
         XCTAssertTrue(sent)
-        XCTAssertEqual(uploads()["old_event"]?.first, "u:Legacy")
+        // Sent as the stored identity: with its saved token, or with the launch session's new token for the same
+        // anonymous id if that session finished first (a race, and both are the same person). Never another user's.
+        let token = uploads()["old_event"]?.first ?? ""
+        XCTAssertTrue(token == "u:Legacy" || token == "s:anon_legacy", token)
         try? FileManager.default.removeItem(at: file)
     }
 }

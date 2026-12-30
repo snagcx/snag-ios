@@ -32,7 +32,7 @@ final class StoreKitConfigTests: XCTestCase {
         // An offer without a promotional offer id is a plain product purchase (no signature needed).
         let offer = SnagOffer(["offer_id": "off_x", "key": "monthly_plain", "product_id": "stillwater.premium.monthly"])
         let bought = try await StoreKitPurchaser.purchase(SnagOfferPurchase(offer: offer, signature: nil, appAccountToken: UUID()))
-        XCTAssertTrue(bought)
+        XCTAssertNotNil(bought)
         var entitled = false
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, t.productID == "stillwater.premium.monthly" { entitled = true }

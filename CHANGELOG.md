@@ -1,3 +1,12 @@
+## 0.2.8 — 2026-12-30
+
+**In-app messages**
+* Fixed: on iOS 18 and later, tapping a banner did nothing: no click was recorded, its button's action didn't run
+  and the banner stayed until its timer ran out. Banners sit in a window that lets touches around them through to
+  the app, and iOS 18 changed how it reports a touch on the banner, so those were let through as well. The banner
+  now tells the window where it is. Other formats (modal, card, full screen, image, offer, survey) were not
+  affected.
+
 ## 0.2.7 — 2026-12-30
 
 **App Store**

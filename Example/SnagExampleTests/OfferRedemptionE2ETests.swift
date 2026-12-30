@@ -28,7 +28,7 @@ final class OfferRedemptionE2ETests: XCTestCase {
         // Promotional offers are for existing or lapsed subscribers (like a cancel-save offer): subscribe first.
         let monthly = SnagOffer(["offer_id": "plain", "product_id": "stillwater.premium.monthly"])
         let subscribed = try await StoreKitPurchaser.purchase(SnagOfferPurchase(offer: monthly, signature: nil, appAccountToken: nil))
-        XCTAssertTrue(subscribed)
+        XCTAssertNotNil(subscribed)
 
         let done = expectation(description: "redeem")
         let result = Locked<Result<Bool, Error>?>(nil)

@@ -8,7 +8,7 @@ In Xcode, choose **File → Add Package Dependencies**, enter `https://github.co
 library to your app target. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.6")
+.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.7")
 ```
 
 ## Quickstart
@@ -316,7 +316,8 @@ provisioning profile; override with `SnagOptions(apnsSandbox:)`.
   them to `identify`), product interaction (events, also analytics), customer support (chat), photos (chat
   attachments the user picks) and other user content (survey answers and comments). Xcode merges these into
   your app's privacy report; mirror them in your App Store privacy answers. Required-reason APIs: UserDefaults
-  (`CA92.1`) only. Setting SKAdNetwork conversion values collects nothing and needs no manifest entry.
+  (`CA92.1`), system uptime (`35F9.1`, level play time) and a file creation date (`C617.1`, to tell an existing
+  install from a new one). Setting SKAdNetwork conversion values collects nothing and needs no manifest entry.
   The optional **SnagAds** library carries its own manifest that declares tracking (see above).
 
 ## Example app

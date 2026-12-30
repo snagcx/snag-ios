@@ -1,3 +1,16 @@
+## 0.2.7 — 2026-12-30
+
+**App Store**
+* The privacy manifest now declares two more required-reason APIs the SDK uses: system uptime (`35F9.1`, to measure
+  level play time) and a file creation date (`C617.1`, see below). Without the first, App Store Connect could warn
+  about a missing reason on upload.
+
+**Installs**
+* Adding Snag to an app that people already use no longer counts them as new installs. On the first launch with
+  Snag, if the app's own preferences file is more than an hour old, the user is an existing one: their first
+  `app_opened` has `first_open: false`, and they are left out of SKAdNetwork and AdAttributionKit conversion values.
+  A new install behaves as before.
+
 ## 0.2.6 — 2026-12-30
 
 **Sessions**

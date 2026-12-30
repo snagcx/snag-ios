@@ -25,6 +25,18 @@ final class PrivacyManifestTests: XCTestCase {
         XCTAssertTrue(t.values.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
     }
 
+    /// Required-reason APIs the core calls: UserDefaults, system uptime (level play time) and a file creation date
+    /// (telling an existing install from a new one).
+    func testCoreDeclaresItsRequiredReasonAPIs() throws {
+        let apis = try manifest("Snag")["NSPrivacyAccessedAPITypes"] as? [[String: Any]] ?? []
+        let reasons = Dictionary(uniqueKeysWithValues: apis.map {
+            ($0["NSPrivacyAccessedAPIType"] as? String ?? "", $0["NSPrivacyAccessedAPITypeReasons"] as? [String] ?? [])
+        })
+        XCTAssertEqual(reasons["NSPrivacyAccessedAPICategoryUserDefaults"], ["CA92.1"])
+        XCTAssertEqual(reasons["NSPrivacyAccessedAPICategorySystemBootTime"], ["35F9.1"])
+        XCTAssertEqual(reasons["NSPrivacyAccessedAPICategoryFileTimestamp"], ["C617.1"])
+    }
+
     func testSnagAdsDeclaresLinkedTrackingData() throws {
         let t = types(try manifest("SnagAds"))
         // Sent with the current user's session, so linked to them.

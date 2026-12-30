@@ -89,6 +89,29 @@ final class InstallAttributionTests: XCTestCase {
         XCTAssertNil(Snag.current?.conversions)
     }
 
+    func testAppUsedBeforeSnagIsAnExistingInstall() {
+        let now = Date()
+        let firstUsed = now.addingTimeInterval(-90 * 86400)
+        SnagCore.prepareInstall(storage, now: now, appFirstUsedAt: firstUsed)
+        XCTAssertTrue(storage.attributionIneligible)
+        XCTAssertTrue(storage.appOpenedBefore) // so the first app_opened is not a first_open
+        XCTAssertEqual(storage.installTime, firstUsed)
+        XCTAssertNotNil(storage.installId)
+    }
+
+    func testAppFirstUsedMomentsAgoIsANewInstall() {
+        let now = Date()
+        SnagCore.prepareInstall(storage, now: now, appFirstUsedAt: now.addingTimeInterval(-20))
+        XCTAssertFalse(storage.attributionIneligible)
+        XCTAssertFalse(storage.appOpenedBefore)
+        XCTAssertEqual(storage.installTime, now)
+    }
+
+    func testAppFirstUsedReadsThePreferencesFileDate() throws {
+        XCTAssertNil(SnagCore.appFirstUsedAt(bundleId: "cx.snag.tests.no-such-app-\(UUID().uuidString)"))
+        XCTAssertNil(SnagCore.appFirstUsedAt(bundleId: nil))
+    }
+
     func testInstallThatPredatesAttributionIsNotMeasured() {
         storage.anonymousId = "anon_existing" // an earlier SDK version ran on this install
         configure()

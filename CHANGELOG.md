@@ -1,3 +1,9 @@
+## 0.2.6 — 2026-12-30
+
+**Sessions**
+* Fixed: apps that use scenes (all SwiftUI apps) could record `app_opened` twice on a cold launch when the first
+  request to Snag was slow or failed. That inflated session counts and conversion value rules that count opens.
+
 ## 0.2.5 — 2026-12-29
 
 **Games**

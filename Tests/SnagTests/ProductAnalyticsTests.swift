@@ -49,6 +49,39 @@ final class ProductAnalyticsTests: XCTestCase {
         XCTAssertNotEqual((open2["context"] as? [String: Any])?["session_id"] as? String, ctx["session_id"] as? String)
     }
 
+    /// Apps with scenes report the launch as "will enter foreground" too, before the server has answered.
+    func testForegroundDuringLaunchKeepsTheSession() async throws {
+        configure()
+        let core = try XCTUnwrap(Snag.current)
+        let launch = core.sessionId.get()
+        core.lastOpen.set(nil)
+        core.enterForeground()
+        XCTAssertEqual(core.sessionId.get(), launch)
+
+        // Offline since launch, back after 30+ minutes: a new session.
+        core.lastOpen.set(nil)
+        core.analyticsStartedAt.set(Date(timeIntervalSinceNow: -31 * 60))
+        core.enterForeground()
+        XCTAssertNotEqual(core.sessionId.get(), launch)
+        Snag.screen("Last")
+        let events = await flushed(["screen_viewed"])
+        XCTAssertEqual(events.filter { $0["name"] as? String == "app_opened" }.count, 2)
+    }
+
+    func testForegroundAfterThirtyMinutesStartsANewSession() async throws {
+        configure()
+        let core = try XCTUnwrap(Snag.current)
+        _ = await eventually { core.lastOpen.get() != nil }
+        let launch = core.sessionId.get()
+        core.lastOpen.set(Date(timeIntervalSinceNow: -10 * 60))
+        core.enterForeground()
+        XCTAssertEqual(core.sessionId.get(), launch)
+        core.lastOpen.set(Date(timeIntervalSinceNow: -31 * 60))
+        core.analyticsStartedAt.set(Date(timeIntervalSinceNow: -31 * 60))
+        core.enterForeground()
+        XCTAssertNotEqual(core.sessionId.get(), launch)
+    }
+
     func testAutoCaptureOff() async throws {
         configure(autoCapture: false)
         Snag.screen("Home")

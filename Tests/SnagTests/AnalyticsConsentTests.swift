@@ -88,6 +88,18 @@ final class AnalyticsConsentTests: XCTestCase {
         XCTAssertEqual(sent().filter { $0.hasPrefix("queued_") }, [])
     }
 
+    /// Off and back on in the same session: events resume, and the session keeps its one `app_opened`.
+    func testOffThenOnAddsNoSecondAppOpened() async throws {
+        configure()
+        _ = await eventually { Snag.currentUser != nil }
+        Snag.setAnalyticsEnabled(false)
+        Snag.setAnalyticsEnabled(true)
+        Snag.track("after_back_on")
+        Snag.flush()
+        _ = await eventually { self.sent().contains("after_back_on") }
+        XCTAssertEqual(sent().filter { $0 == "app_opened" }.count, 1)
+    }
+
     func testTheChoiceIsRememberedAndBeatsTheOption() async throws {
         storage.analyticsChoice = false
         configure(analyticsEnabled: true) // next launch, default options

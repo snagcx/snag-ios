@@ -4,6 +4,12 @@
 * Hardened opting out: an event tracked just before `setAnalyticsEnabled(false)` could still be sent when a flush ran straight
   after it. Nothing queued is sent once analytics is off.
 
+## 0.2.11 — 2026-12-30
+
+**Consent**
+* Fixed: switching analytics off and back on in the same session recorded a second `app_opened`. A session now
+  has one.
+
 ## 0.2.9 — 2026-12-30
 
 **Consent**

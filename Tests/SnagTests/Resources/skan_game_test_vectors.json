@@ -1,0 +1,1504 @@
+{
+ "install_at": "2026-01-01T10:00:00Z",
+ "calendar_time_zone": "UTC",
+ "schema": {
+  "version": 1,
+  "template": "game",
+  "currency": "USD",
+  "fx": {
+   "EUR": 1.08,
+   "GBP": 1.27
+  },
+  "ad_revenue": true,
+  "windows": [
+   {
+    "index": 0,
+    "lock_on": null,
+    "fine": [
+     {
+      "value": 0,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 1,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 2,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 3,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 4,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 5,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 6,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": 0.01
+     },
+     {
+      "value": 7,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 8,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 9,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 10,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 11,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 12,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 13,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 0.01,
+      "revenue_max": 0.05
+     },
+     {
+      "value": 14,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 15,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 16,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 17,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 18,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 19,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 20,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 0.05,
+      "revenue_max": 0.2
+     },
+     {
+      "value": 21,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 22,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 23,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 24,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 25,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 26,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 27,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 0.2,
+      "revenue_max": 0.5
+     },
+     {
+      "value": 28,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 29,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 30,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 31,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 32,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 33,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 34,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 0.5,
+      "revenue_max": 1.0
+     },
+     {
+      "value": 35,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 36,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 37,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 38,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 39,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 40,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 41,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 1.0,
+      "revenue_max": 5.0
+     },
+     {
+      "value": 42,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 43,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 44,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 45,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 46,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 47,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 48,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 5.0,
+      "revenue_max": 20.0
+     },
+     {
+      "value": 49,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 50,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 51,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 52,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 53,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 54,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 55,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 20.0,
+      "revenue_max": 50.0
+     },
+     {
+      "value": 56,
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     },
+     {
+      "value": 57,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     },
+     {
+      "value": 58,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     },
+     {
+      "value": 59,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     },
+     {
+      "value": 60,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 10
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     },
+     {
+      "value": 61,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 20
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     },
+     {
+      "value": 62,
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 40
+       }
+      ],
+      "revenue_min": 50.0,
+      "revenue_max": null
+     }
+    ],
+    "coarse": [
+     {
+      "value": "low",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "level_completed",
+        "min_count": 5
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "day1_retention",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "high",
+      "all": [],
+      "revenue_min": 0.2,
+      "revenue_max": null
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "lock_on": null,
+    "coarse": [
+     {
+      "value": "low",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "high",
+      "all": [],
+      "revenue_min": 0.2,
+      "revenue_max": null
+     }
+    ]
+   },
+   {
+    "index": 2,
+    "lock_on": null,
+    "coarse": [
+     {
+      "value": "low",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 1
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "medium",
+      "all": [
+       {
+        "event": "app_opened",
+        "min_count": 3
+       }
+      ],
+      "revenue_min": null,
+      "revenue_max": null
+     },
+     {
+      "value": "high",
+      "all": [],
+      "revenue_min": 0.2,
+      "revenue_max": null
+     }
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "first open only",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": []
+  },
+  {
+   "name": "one level",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "level_started"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "level_completed"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "two levels are still one step",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.3,
+     "signal": "level_completed"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "five levels",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.30000000000000004,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.4,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.5,
+     "signal": "level_completed"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 2,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 3,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "forty levels",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.3,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.4,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.5,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.6,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.7,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.8,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.9,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.0,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.3,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.4,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.5,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.6,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.7,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.8,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.9,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.0,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.3,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.4,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.5,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.6,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.7,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.8,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.9,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.0,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.3,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.4,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.5,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.6,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.7,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.8,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3.9,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 4.0,
+     "signal": "level_completed"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 2,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 3,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 4,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 6,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "one ad under a cent",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.004,
+     "currency": "USD"
+    }
+   ],
+   "expect_calls": []
+  },
+  {
+   "name": "ads add up",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.02,
+     "currency": "USD"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.02,
+     "currency": "USD"
+    },
+    {
+     "at_hours": 0.30000000000000004,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.02,
+     "currency": "USD"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 7,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 14,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "ads plus levels",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.06,
+     "currency": "USD"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 15,
+     "coarse": "low",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "ads plus a purchase",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.21,
+     "currency": "USD"
+    },
+    {
+     "at_hours": 2,
+     "signal": "initial_purchase",
+     "revenue": 4.99,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 21,
+     "coarse": "high",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 42,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "ad revenue in euros",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.19,
+     "currency": "EUR"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 21,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "fifty dollars",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 1,
+     "signal": "initial_purchase",
+     "revenue": 50,
+     "currency": "USD",
+     "transaction_id": "t1"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 56,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "next day back",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 20,
+     "signal": "app_opened"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 0,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "window 1 ads",
+   "steps": [
+    {
+     "at_hours": 50,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 51,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.1,
+     "currency": "USD"
+    },
+    {
+     "at_hours": 52,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.1,
+     "currency": "USD"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 1,
+     "fine": null,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 1,
+     "fine": null,
+     "coarse": "high",
+     "lock": false
+    }
+   ]
+  },
+  {
+   "name": "more revenue never lowers the value",
+   "steps": [
+    {
+     "at_hours": 0,
+     "signal": "app_opened"
+    },
+    {
+     "at_hours": 0.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.2,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.30000000000000004,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.4,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.5,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.6000000000000001,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.7000000000000001,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.8,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 0.9,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.0,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.1,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.2000000000000002,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.3,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.4000000000000001,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.5,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.6,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.7000000000000002,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.8,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 1.9000000000000001,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 2.0,
+     "signal": "level_completed"
+    },
+    {
+     "at_hours": 3,
+     "signal": "snag_ad_revenue",
+     "revenue": 0.02,
+     "currency": "USD"
+    }
+   ],
+   "expect_calls": [
+    {
+     "window": 0,
+     "fine": 1,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 2,
+     "coarse": "low",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 3,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 4,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 5,
+     "coarse": "medium",
+     "lock": false
+    },
+    {
+     "window": 0,
+     "fine": 12,
+     "coarse": "medium",
+     "lock": false
+    }
+   ]
+  }
+ ]
+}

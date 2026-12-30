@@ -40,8 +40,8 @@ private struct Vectors: Decodable {
 }
 
 final class ConversionValueTests: XCTestCase {
-    private func loadVectors() throws -> Vectors {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "skan_test_vectors", withExtension: "json"))
+    private func loadVectors(_ file: String = "skan_test_vectors") throws -> Vectors {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: file, withExtension: "json"))
         return try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
     }
 
@@ -53,8 +53,30 @@ final class ConversionValueTests: XCTestCase {
 
     func testSharedVectors() throws {
         let v = try loadVectors()
-        let install = try XCTUnwrap(ISO8601DateFormatter().date(from: v.install_at))
         XCTAssertGreaterThanOrEqual(v.cases.count, 15)
+        XCTAssertFalse(v.schema.adRevenue)
+        try replay(v)
+    }
+
+    func testGamePresetVectors() throws {
+        let v = try loadVectors("skan_game_test_vectors")
+        XCTAssertGreaterThanOrEqual(v.cases.count, 10)
+        XCTAssertTrue(v.schema.adRevenue)
+        try replay(v)
+    }
+
+    func testAdRevenueIsIgnoredByTheSubscriptionDefault() {
+        let storage = MemoryStorage()
+        let install = Date(timeIntervalSince1970: 1_767_261_600)
+        storage.installTime = install
+        let updater = RecordingUpdater()
+        makeEngine(storage, updater, clock: Locked(install)).adImpression("snag_ad_revenue", value: 30, currency: "USD")
+        XCTAssertTrue(updater.calls.get().isEmpty)
+        XCTAssertEqual(storage.conversionState?.windows[0].revenue, 0)
+    }
+
+    private func replay(_ v: Vectors) throws {
+        let install = try XCTUnwrap(ISO8601DateFormatter().date(from: v.install_at))
         for c in v.cases {
             var schema = v.schema
             if let lock = c.schema_overrides?.window0_lock_on { schema.windows[0].lockOn = lock }
@@ -70,7 +92,11 @@ final class ConversionValueTests: XCTestCase {
             updater.calls.set([])
             for step in c.steps {
                 clock.set(install.addingTimeInterval(step.at_hours * 3600))
-                engine.signal(step.signal, revenue: step.revenue, currency: step.currency, transactionId: step.transaction_id)
+                if step.signal == Snag.adRevenueEvent {
+                    engine.adImpression(step.signal, value: step.revenue ?? 0, currency: step.currency ?? "USD")
+                } else {
+                    engine.signal(step.signal, revenue: step.revenue, currency: step.currency, transactionId: step.transaction_id)
+                }
             }
             let got = updater.calls.get()
             XCTAssertEqual(got.count, c.expect_calls.count, "\(c.name): \(got)")

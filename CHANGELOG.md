@@ -1,3 +1,15 @@
+## 0.2.5 — 2026-12-29
+
+**Games**
+* New `Snag.levelStarted`, `levelCompleted`, `levelFailed`, `levelQuit`, `levelPaused`, `levelResumed` and
+  `tutorialCompleted`, for Snag's game reports. The SDK counts attempts per level (kept across launches and cleared on
+  logout or a user switch), measures play time without pauses and background, and sends at most one ending per start.
+  A level left open when the app is killed gets its `level_quit` on the next launch.
+
+**Conversion values**
+* Impressions reported with `trackAdRevenue` can count as revenue in SKAdNetwork and AdAttributionKit conversion
+  values. Only when the app's schema has `ad_revenue` on, as the new Game preset does; other schemas behave as before.
+
 ## 0.2.4 — 2026-12-27
 
 **Identity**

@@ -8,7 +8,7 @@ In Xcode, choose **File → Add Package Dependencies**, enter `https://github.co
 library to your app target. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.4")
+.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.5")
 ```
 
 ## Quickstart
@@ -143,6 +143,25 @@ let result = try await product.purchase(options: [.appAccountToken(Snag.appAccou
 Snag.syncPurchases()                                          // report entitlements now (already-reported ones are skipped)
 Snag.configure(appKey: "pk_live_…", options: SnagOptions(observePurchases: false)) // opt out of automatic reporting
 ```
+
+### Games: levels
+
+For the dashboard's game reports (Settings → Game reports). Say what happened; the SDK counts attempts and measures the
+time:
+
+```swift
+Snag.levelStarted(3)                          // each retry too
+Snag.levelCompleted(3, score: 1200)           // or levelFailed(3, reason: "time_up"), or levelQuit(3)
+Snag.levelPaused(); Snag.levelResumed()       // your pause menu, or while an ad plays
+Snag.tutorialCompleted(seconds: 41)
+```
+
+- **Attempts** go up each time the same level is started, and survive a relaunch.
+- Each start gets **at most one ending**. An ending without a matching start is ignored, with a warning in the log.
+- **Duration** leaves out time in the background and time between `levelPaused()` and `levelResumed()`.
+- Going to the background isn't a quit. If the app is killed mid-level, `level_quit` is sent on the next launch.
+
+[Game analytics guide](https://docs.snag.cx/guides/game-analytics)
 
 ### Ad revenue (AdMob)
 

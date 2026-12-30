@@ -18,7 +18,7 @@ let package = Package(
         .target(name: "SnagAds", dependencies: ["Snag"], path: "Sources/SnagAds",
                 resources: [.copy("PrivacyInfo.xcprivacy")]),
         .testTarget(name: "SnagTests", dependencies: ["Snag"], path: "Tests/SnagTests",
-                    resources: [.copy("Resources/skan_test_vectors.json")]),
+                    resources: [.copy("Resources/skan_test_vectors.json"), .copy("Resources/skan_game_test_vectors.json")]),
         .testTarget(name: "SnagAdsTests", dependencies: ["SnagAds", "Snag"], path: "Tests/SnagAdsTests"),
     ]
 )

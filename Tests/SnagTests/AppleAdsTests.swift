@@ -22,9 +22,10 @@ final class AppleAdsTests: XCTestCase {
         }
     }
 
-    private func configure(token: String?, collect: Bool = true) {
+    private func configure(token: String?, collect: Bool = true, analyticsEnabled: Bool = true) {
         Snag.configure(appKey: "pk_test_ads", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600,
-                                                                    observePurchases: false, collectAppleAdsAttribution: collect),
+                                                                    observePurchases: false, collectAppleAdsAttribution: collect,
+                                                                    analyticsEnabled: analyticsEnabled),
                        storage: storage, urlSession: StubProtocol.session(), queueFile: .none,
                        attributionTokens: StubTokens(value: token))
     }
@@ -43,6 +44,21 @@ final class AppleAdsTests: XCTestCase {
         configure(token: "tok-ads-2")
         _ = await eventually { Snag.currentUser != nil }
         try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(StubProtocol.requests(AppleAdsAttribution.path).count, 1)
+    }
+
+    /// Analytics off (`Snag.setAnalyticsEnabled`): no token is fetched; agreeing later in the same launch sends it.
+    func testWaitsForAnalyticsConsent() async throws {
+        StubProtocol.reset(handler(tokenStatus: 202))
+        configure(token: "tok-ads-1", analyticsEnabled: false)
+        _ = await eventually { Snag.currentUser != nil }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(StubProtocol.requests(AppleAdsAttribution.path).count, 0)
+        XCTAssertNil(storage.appleAdsFirstTry)
+
+        Snag.setAnalyticsEnabled(true)
+        let sent = await eventually { self.storage.appleAdsTokenSent }
+        XCTAssertTrue(sent)
         XCTAssertEqual(StubProtocol.requests(AppleAdsAttribution.path).count, 1)
     }
 

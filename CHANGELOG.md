@@ -1,3 +1,12 @@
+## 0.2.9 — 2026-12-30
+
+**Consent**
+* New `Snag.setAnalyticsEnabled(_:)` and `Snag.isAnalyticsEnabled`: one switch for the user's analytics and ads
+  choice, remembered across launches. Off stops events, ad revenue, attribution (Apple Ads and `setAttribution`),
+  SKAdNetwork conversion values and the SnagAds ad context, and deletes events still waiting to be sent. Support
+  chat, in-app messages, offers, referrals, feature flags, push and subscription status keep working.
+* New `SnagOptions(analyticsEnabled:)`, default true. Set false to collect nothing until the user agrees.
+
 ## 0.2.8 — 2026-12-30
 
 **In-app messages**

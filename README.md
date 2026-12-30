@@ -8,7 +8,7 @@ In Xcode, choose **File → Add Package Dependencies**, enter `https://github.co
 library to your app target. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.8")
+.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.9")
 ```
 
 ## Quickstart
@@ -294,6 +294,24 @@ Snag.onNotificationOpened = { n in
 
 Upload your APNs key in the dashboard (Settings → Push). The SDK detects sandbox vs production from the
 provisioning profile; override with `SnagOptions(apnsSandbox:)`.
+
+### Consent
+
+For a consent screen, one switch turns analytics and ads data on or off for the user. The choice is remembered
+across launches.
+
+```swift
+// Collect nothing until the user agrees:
+Snag.configure(appKey: "pk_live_...", options: SnagOptions(analyticsEnabled: false))
+Snag.setAnalyticsEnabled(true)   // they agreed
+Snag.setAnalyticsEnabled(false)  // they declined, or changed their mind later
+Snag.isAnalyticsEnabled
+```
+
+Off stops events (`track`, screens, onboarding, paywalls, levels, `app_opened`), ad revenue, attribution (Apple Ads, `setAttribution`), SKAdNetwork conversion values and the SnagAds ad context, and deletes events
+still waiting to be sent. Support chat, the help center, in-app messages, offers, the cancel flow, referrals, feature flags, push and subscription status keep working, so a session with the device details is still opened.
+It doesn't delete what Snag already has: `Snag.deleteUser()` does that. Without `analyticsEnabled: false`, data is
+collected until you call `setAnalyticsEnabled(false)`.
 
 ## Behaviour
 

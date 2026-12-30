@@ -70,6 +70,24 @@ final class AnalyticsConsentTests: XCTestCase {
         XCTAssertEqual(storage.analyticsChoice, false)
     }
 
+    /// A flush asked for right after opting out must not send what was queued just before it.
+    func testAFlushRightAfterOptingOutSendsNothing() async throws {
+        configure()
+        _ = await eventually { Snag.currentUser != nil }
+        Snag.flush()
+        _ = await eventually { self.sent().contains("app_opened") }
+        let core = try XCTUnwrap(Snag.current)
+        for i in 0..<20 {
+            Snag.track("queued_\(i)")
+            Snag.setAnalyticsEnabled(false)
+            _ = await core.queue.flush(force: true)
+            Snag.setAnalyticsEnabled(true)
+        }
+        Snag.setAnalyticsEnabled(false)
+        await settle()
+        XCTAssertEqual(sent().filter { $0.hasPrefix("queued_") }, [])
+    }
+
     func testTheChoiceIsRememberedAndBeatsTheOption() async throws {
         storage.analyticsChoice = false
         configure(analyticsEnabled: true) // next launch, default options

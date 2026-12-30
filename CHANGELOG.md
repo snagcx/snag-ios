@@ -1,3 +1,9 @@
+## 0.2.10 — 2026-12-30
+
+**Consent**
+* Hardened opting out: an event tracked just before `setAnalyticsEnabled(false)` could still be sent when a flush ran straight
+  after it. Nothing queued is sent once analytics is off.
+
 ## 0.2.9 — 2026-12-30
 
 **Consent**

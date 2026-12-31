@@ -715,8 +715,7 @@ final class SnagCore: @unchecked Sendable {
     func retireIdentity() -> String? {
         let old = storage.anonymousId.flatMap { storage.userToken(for: $0) } ?? api.userToken
         flags.beginUserChange()
-        api.newIdentity()
-        storage.retireIdentity()
+        api.newIdentity { storage.retireIdentity() }
         levels.reset()
         cachedUser.set(nil)
         setUnread(0)

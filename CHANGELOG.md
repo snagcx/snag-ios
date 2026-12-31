@@ -1,3 +1,9 @@
+## Unreleased
+
+**Identity**
+* Fixed: a request that started in the middle of `logout()` or a user switch could pick up the previous user's saved
+  session and send the next user's first requests on it. The identity change is now one step.
+
 ## 0.2.10 — 2026-12-30
 
 **Consent**

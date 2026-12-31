@@ -136,6 +136,28 @@ final class IdentityTests: XCTestCase {
         XCTAssertNil(Snag.currentUser?.userId)
     }
 
+    // A session.ready() that lands in the middle of a logout must not adopt the previous user's saved token.
+    func testReadyDuringLogoutNeverAdoptsThePreviousUsersToken() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await eventually { Snag.current?.api.userToken != nil }
+        let core = try XCTUnwrap(Snag.current)
+        let oldAnon = try XCTUnwrap(storage.anonymousId)
+        let oldToken = try XCTUnwrap(storage.userToken(for: oldAnon))
+        let got = Locked<String?>(nil)
+        let finished = DispatchSemaphore(value: 0)
+        storage.onRetire = {
+            Task.detached { got.set(try? await core.session.ready()); finished.signal() }
+            _ = finished.wait(timeout: .now() + 0.3) // the gap a concurrent caller had between the two steps
+        }
+        _ = await logout()
+        _ = await eventually { got.get() != nil }
+        let newAnon = try XCTUnwrap(storage.anonymousId)
+        XCTAssertNotEqual(newAnon, oldAnon)
+        XCTAssertNotEqual(got.get(), oldToken)
+        XCTAssertEqual(core.api.userToken, "s:\(newAnon)")
+    }
+
     // T03: identify A, then B while A's request is in flight; A's answer arrives last and is discarded.
     func testLateIdentifyResponseCantOverwriteTheNewerUser() async throws {
         StubProtocol.reset(handler)

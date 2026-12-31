@@ -1,3 +1,9 @@
+## Unreleased
+
+**Event delivery**
+* When the server asks for uploads to be spaced out (`min_flush_interval_seconds`, off by default), a backlog is now
+  sent one batch per interval instead of all at once. `Snag.flush()` still sends everything immediately.
+
 ## 0.2.14 — 2026-12-31
 
 **Stability**

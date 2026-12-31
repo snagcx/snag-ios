@@ -66,6 +66,39 @@ final class EventDeliveryTests: XCTestCase {
         XCTAssertEqual(names, ["offline_event"])
     }
 
+    // The server's minimum upload interval spaces a backlog out: one batch per interval on automatic flushes.
+    func testABacklogIsSentOneBatchPerMinimumInterval() async throws {
+        configure()
+        let queue = Snag.current!.queue
+        await queue.setMinFlushInterval(3600)
+        for i in 0..<250 { Snag.track("e\(i)") }
+        var first = await queue.flush()
+        // The flush at launch may have been running: it answers for the events it started with, so ask again.
+        if first { first = await queue.flush() }
+        XCTAssertFalse(first) // more is waiting
+        // One batch went out (the launch flush may have taken it while the events were still being tracked).
+        let sent = names.count
+        XCTAssertTrue(sent > 0 && sent <= 100, "\(sent)")
+        let second = await queue.flush() // inside the interval: nothing more goes out
+        XCTAssertFalse(second)
+        XCTAssertEqual(names.count, sent)
+        let r = await flush() // asked for by the app: everything, now
+        XCTAssertNoThrow(try r.get())
+        XCTAssertEqual(names.count, 250)
+        XCTAssertEqual(Set(names).count, 250)
+    }
+
+    // Without a minimum interval a backlog still drains in one flush.
+    func testABacklogDrainsInOneFlushWithoutAMinimumInterval() async throws {
+        configure()
+        for i in 0..<250 { Snag.track("e\(i)") }
+        var done = await Snag.current!.queue.flush()
+        // The flush at launch may have been running: it answers for the events it started with, so ask again.
+        if names.count < 250 { done = await Snag.current!.queue.flush() }
+        XCTAssertTrue(done)
+        XCTAssertEqual(names.count, 250)
+    }
+
     // Concurrent flush callers get the same, accurate result.
     func testConcurrentFlushCallersShareTheResult() async throws {
         configure()

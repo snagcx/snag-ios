@@ -3,6 +3,8 @@
 **Identity**
 * Fixed: a request that started in the middle of `logout()` or a user switch could pick up the previous user's saved
   session and send the next user's first requests on it. The identity change is now one step.
+* Fixed: `deleteUser()` followed straight away by `logout()` or `identify()` could erase the next user and leave
+  the one who asked in place. It now erases the user who was current when it was called.
 
 ## 0.2.10 — 2026-12-30
 

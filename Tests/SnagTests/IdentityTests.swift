@@ -253,6 +253,42 @@ final class IdentityTests: XCTestCase {
         XCTAssertNil(uploads()["before_delete"], "an erased user's events must not be sent")
     }
 
+    // deleteUser erases the user who was current when it was called, even if logout() follows before it runs.
+    func testDeleteUserFollowedByLogoutErasesTheUserWhoAsked() async throws {
+        let deleted = Locked<[String]>([])
+        StubProtocol.reset { r in
+            if r.path == "sdk/user/delete" {
+                deleted.update { $0.append(r.headers["X-Snag-User-Token"] ?? "none") }
+                return (204, nil)
+            }
+            return self.handler(r)
+        }
+        configure()
+        _ = await identify("A")
+        let anonA = try XCTUnwrap(storage.anonymousId)
+        // An earlier identity call is still on the network, so deleteUser waits behind it while logout runs at once.
+        let held = StubProtocol.Hold()
+        let first = Locked(true)
+        StubProtocol.holds.set { r in
+            guard r.path == "sdk/identify" else { return nil }
+            return first.update { f -> StubProtocol.Hold? in defer { f = false }; return f ? held : nil }
+        }
+        Snag.identify(userId: "A")
+        let arrived = await held.waitUntilArrived()
+        XCTAssertTrue(arrived)
+        let done = expectation(description: "deleteUser")
+        let result = Locked<Result<Void, Error>?>(nil)
+        Snag.deleteUser { r in result.set(r); done.fulfill() }
+        Snag.logout()
+        held.release()
+        await fulfillment(of: [done], timeout: 5)
+        if case .failure(let e)? = result.get() { XCTFail("deleteUser failed: \(e)") }
+        XCTAssertEqual(deleted.get(), ["u:A"])
+        XCTAssertFalse(storage.retiredIdentities.contains { $0.anonymousId == anonA })
+        XCTAssertNil(storage.userToken(for: anonA))
+        XCTAssertNil(storage.userId)
+    }
+
     // When Snag can't be reached, deleteUser fails and nothing changes locally: the app can call it again.
     func testDeleteUserOfflineChangesNothing() async throws {
         StubProtocol.reset(handler)

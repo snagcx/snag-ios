@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.12 — 2026-12-31
 
 **Identity**
 * Fixed: a request that started in the middle of `logout()` or a user switch could pick up the previous user's saved

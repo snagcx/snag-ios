@@ -145,4 +145,68 @@ final class AdContextTests: XCTestCase {
         DefaultAdsStore(defaults: defaults).trackingAllowed = false
         XCTAssertFalse(DefaultAdsStore(defaults: defaults).trackingAllowed)
     }
+
+
+    // An opt-out reported while a full context is being sent goes out after it, not alongside it, so the server
+    // ends with the opt-out, and it is the body remembered as accepted.
+    func testNewerBodyIsSentAfterTheOneInFlight() async {
+        let store = MemoryAdsStore()
+        let started = Box<[Bool]>([]) // isTracking of each send, in the order they began
+        let finished = Box(0)
+        let release = Box(false)
+        let reporter = AdContextReporter(store: store) { ctx in
+            let first = started.get().isEmpty
+            started.set(started.get() + [ctx.isTracking])
+            if first { while !release.get() { try? await Task.sleep(nanoseconds: 5_000_000) } }
+            finished.set(finished.get() + 1)
+        }
+        let full = AdContext.make(inputs(att: .authorized))
+        var off = inputs(att: .authorized)
+        off.trackingAllowed = false
+        let optOut = AdContext.make(off)
+        XCTAssertFalse(optOut.isTracking)
+
+        let first = Task { await reporter.report(full, deviceId: "dev_1") }
+        while started.get().isEmpty { try? await Task.sleep(nanoseconds: 5_000_000) }
+        let queued = await reporter.report(optOut, deviceId: "dev_1")
+        XCTAssertFalse(queued, "waits for the body in flight")
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(started.get(), [true], "nothing else is sent while the first is in flight")
+        release.set(true)
+        _ = await first.value
+        XCTAssertEqual(started.get(), [true, false])
+        XCTAssertEqual(finished.get(), 2)
+        XCTAssertEqual(store.lastContextKey, optOut.dedupeKey(deviceId: "dev_1"))
+    }
+
+    // A status-only body (an opt-out) that fails is sent again by itself; a full context waits for the next event.
+    func testFailedOptOutIsSentAgain() async {
+        let store = MemoryAdsStore()
+        let pauses = Box<[TimeInterval]>([])
+        let failures = Box(2)
+        let sent = Box<[AdContext]>([])
+        let reporter = AdContextReporter(store: store, pause: { pauses.set(pauses.get() + [$0]) }) { ctx in
+            if failures.get() > 0 { failures.set(failures.get() - 1); throw URLError(.notConnectedToInternet) }
+            sent.set(sent.get() + [ctx])
+        }
+        let optOut = AdContext.make(inputs(att: .denied))
+        let accepted = await reporter.report(optOut, deviceId: "dev_1")
+        XCTAssertFalse(accepted)
+        for _ in 0..<200 where sent.get().isEmpty { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(sent.get(), [optOut])
+        XCTAssertEqual(pauses.get(), [15, 60])
+        XCTAssertEqual(store.lastContextKey, optOut.dedupeKey(deviceId: "dev_1"))
+
+        // It gives up after the last delay, and a full context is never retried by itself.
+        pauses.set([]); failures.set(100)
+        let other = AdContext.make(inputs(att: .restricted))
+        _ = await reporter.report(other, deviceId: "dev_1")
+        for _ in 0..<200 where pauses.get().count < AdContextReporter.retryDelays.count { try? await Task.sleep(nanoseconds: 10_000_000) }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(pauses.get(), AdContextReporter.retryDelays)
+        pauses.set([])
+        _ = await reporter.report(AdContext.make(inputs(att: .authorized)), deviceId: "dev_1")
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(pauses.get(), [])
+    }
 }

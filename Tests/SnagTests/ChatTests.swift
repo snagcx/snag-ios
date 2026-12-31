@@ -158,6 +158,71 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(RealtimeClient.socketURL(base: URL(string: "http://127.0.0.1:8010/")!, appKey: "pk_1", token: "t")?.absoluteString,
                        "ws://127.0.0.1:8010/v1/realtime?app_key=pk_1&user_token=t")
     }
+
+    // A realtime event carries the identity of the connection that delivered it. One that reaches a store after a
+    // logout or user switch belongs to the previous user and is not applied.
+    func testRealtimeEventsOfAPreviousUserAreNotApplied() async throws {
+        let core = Snag.current!
+        let home = MessengerStore(core: core)
+        await home.refresh()
+        let thread = ConversationStore(core: core, conversationId: "conv_1")
+        await thread.load()
+        let rt = core.realtime
+        func frame(_ type: String, _ data: [String: Any]) throws -> Data {
+            try JSONSerialization.data(withJSONObject: ["v": 1, "type": type, "data": data])
+        }
+        let now = core.api.generation
+        await rt.handle(try frame("message.created", messageJSON(id: "msg_old", author: "agent", body: "For the previous user")), generation: now - 1)
+        await rt.handle(try frame("conversation.updated", convJSON(id: "conv_old")), generation: now - 1)
+        await rt.handle(try frame("message.created", messageJSON(id: "msg_now", author: "agent", body: "For this user")), generation: now)
+        await rt.handle(try frame("conversation.updated", convJSON(id: "conv_now")), generation: now)
+        let applied = await eventually { thread.items.contains { $0.id == "msg_now" } && home.conversations.contains { $0.id == "conv_now" } }
+        XCTAssertTrue(applied)
+        XCTAssertFalse(thread.items.contains { $0.id == "msg_old" })
+        XCTAssertFalse(home.conversations.contains { $0.id == "conv_old" })
+    }
+
+    // Addresses the server supplies are loaded and opened by the UI: web addresses only.
+    func testAttachmentAndAvatarAddressesMustBeWebAddresses() throws {
+        func attachment(_ url: Any) -> [String: Any] {
+            ["id": "att", "filename": "f.png", "content_type": "image/png", "size": 3, "width": NSNull(), "height": NSNull(), "url": url]
+        }
+        var json = messageJSON(id: "msg_1", author: "agent")
+        json["attachments"] = [attachment("https://files.test/a.png"), attachment("tel:+15550100"), attachment("myapp://settings/delete"),
+                               attachment("itms-services://?action=download-manifest&url=https://x.test/m.plist"),
+                               attachment("file:///etc/hosts"), attachment(""), attachment(NSNull()), attachment("javascript:alert(1)")]
+        json["author"] = ["type": "agent", "id": "tm_1", "name": "Ana", "avatar_url": "myapp://avatar"]
+        let m = try APIClient.decoder.decode(SnagMessage.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(m.attachments.count, 8)
+        XCTAssertEqual(m.attachments.map { $0.url?.absoluteString }, ["https://files.test/a.png", nil, nil, nil, nil, nil, nil, nil])
+        XCTAssertNil(m.author.avatarUrl)
+        json["author"] = ["type": "agent", "id": "tm_1", "name": "Ana", "avatar_url": "https://files.test/ana.jpg"]
+        let ok = try APIClient.decoder.decode(SnagMessage.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(ok.author.avatarUrl, "https://files.test/ana.jpg")
+        XCTAssertNil(WebLink.url("https://"))
+        XCTAssertNil(WebLink.url("HTTPS:no-host"))
+        XCTAssertNotNil(WebLink.url("HTTPS://files.test/a"))
+    }
+
+    // Message text is Markdown. A link stays a link only when it opens a web address and doesn't claim to be another site.
+    func testMessageLinksAreWebAddressesOnly() {
+        func links(_ body: String) -> [String] { WebLink.markdown(body).runs.compactMap { $0.link?.absoluteString } }
+        func text(_ body: String) -> String { String(WebLink.markdown(body).characters) }
+        XCTAssertEqual(links("See [our guide](https://snag.cx/docs) for **more**."), ["https://snag.cx/docs"])
+        XCTAssertEqual(text("See [our guide](https://snag.cx/docs) for **more**."), "See our guide for more.")
+        for body in ["[Call us](tel:+15550100)", "[Update](itms-services://?action=download-manifest&url=https://x.test/m.plist)",
+                     "[Open settings](myapp://settings/delete-account)", "[Text us](sms:+15550100)", "[x](javascript:alert(1))"] {
+            XCTAssertEqual(links(body), [], body)
+        }
+        XCTAssertEqual(text("[Call us](tel:+15550100)"), "Call us")
+        // The text names one site, the link opens another.
+        XCTAssertEqual(links("[https://apple.com/account](https://evil.test/login)"), [])
+        XCTAssertEqual(links("[www.apple.com](https://evil.test)"), [])
+        XCTAssertEqual(links("[https://www.snag.cx/pricing](https://snag.cx/pricing)"), ["https://snag.cx/pricing"])
+        // Plain text and line breaks are kept as written.
+        XCTAssertEqual(text("Line one\nLine two"), "Line one\nLine two")
+        XCTAssertEqual(text("2 * 3 * 4 = 24"), "2 * 3 * 4 = 24")
+    }
 }
 
 /// Messenger and in-app state across user changes, and one conversation per first send (review items 10, 11).
@@ -262,5 +327,30 @@ final class UserChangeUITests: XCTestCase {
         XCTAssertTrue(clicked)
         let all = StubProtocol.requests("sdk/inapp/first/events").compactMap { $0.body?["type"] as? String }
         XCTAssertEqual(all.filter { $0 != "shown" }, ["clicked"])
+    }
+
+
+    func testRealtimeInAppMessageOfAPreviousUserIsNotShown() async throws {
+        let presenter = FakePresenter()
+        InAppPresenterInstaller.factory = { _ in presenter }
+        StubProtocol.reset { r in
+            r.path == "sdk/session" ? (200, sessionJSON()) : r.path == "sdk/inapp" ? (200, ["data": []]) : (204, nil)
+        }
+        Snag.configure(appKey: "pk_test_chat", options: SnagOptions(apiURL: URL(string: "https://api.test")!, flushInterval: 3600),
+                       storage: MemoryStorage(), urlSession: StubProtocol.session(), queueFile: .none)
+        let core = Snag.current!
+        let ready = await eventually { core.inApp.presenter != nil }
+        XCTAssertTrue(ready)
+        func frame(_ id: String) throws -> Data {
+            try JSONSerialization.data(withJSONObject: ["v": 1, "type": "inapp.message", "data": inappJSON(id: id)])
+        }
+        let now = core.api.generation
+        await core.realtime.handle(try frame("iam_old"), generation: now - 1)
+        await core.realtime.handle(try frame("iam_now"), generation: now)
+        let shown = await eventually { !presenter.shown.isEmpty }
+        XCTAssertTrue(shown)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(presenter.shown.map(\.id), ["iam_now"])
+        XCTAssertFalse(presenter.prefetched.contains("iam_old"))
     }
 }

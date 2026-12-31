@@ -205,6 +205,38 @@ final class ResilienceTests: XCTestCase {
         XCTAssertEqual(ServiceGate.parseRetryAfter("120", now: now), 120)
         XCTAssertEqual(ServiceGate.parseRetryAfter("Tue, 14 Nov 2023 22:15:20 GMT", now: now), 120)
         XCTAssertNil(ServiceGate.parseRetryAfter("soon", now: now))
+        // Swift reads these as numbers; neither is a delay.
+        XCTAssertNil(ServiceGate.parseRetryAfter("nan", now: now))
+        XCTAssertNil(ServiceGate.parseRetryAfter("inf", now: now))
+        XCTAssertNil(ServiceGate.parseRetryAfter("-infinity", now: now))
+        XCTAssertEqual(ServiceGate.parseRetryAfter("-5", now: now), 0)
+    }
+
+    // The kill switch's Retry-After is the server's to set: no value may crash the app (Int() traps out of range).
+    func testKillSwitchSurvivesAnyRetryAfter() {
+        for header in ["1e30", "inf", "nan", "-1e30", "99999999999999999999999", "Fri, 31 Dec 9999 23:59:59 GMT", "", "soon"] {
+            let gate = ServiceGate()
+            let checkAgain = Locked<TimeInterval?>(nil)
+            gate.onDisabled = { checkAgain.set($0) }
+            gate.observe(status: 503, retryAfter: header, errorCode: "sdk_disabled")
+            XCTAssertTrue(gate.isDormant, header)
+            let again = checkAgain.get() ?? -1
+            XCTAssertTrue((0...ServiceGate.maxPause).contains(again), "\(header) gave \(again)")
+            // The same values on an ordinary 503 and 429.
+            gate.observe(status: 503, retryAfter: header, errorCode: "error")
+            gate.observe(status: 429, retryAfter: header, errorCode: nil)
+            XCTAssertLessThanOrEqual(gate.pausedUntil?.timeIntervalSinceNow ?? 0, ServiceGate.maxPause + 5, header)
+        }
+    }
+
+    // An API error's message is server text that can echo what the user typed: it never goes in the public part.
+    func testServerErrorTextIsNotLoggedPublicly() {
+        let api = Log.describe(SnagError.api(status: 422, code: "invalid_email", message: "talia@example.com is not a valid email"))
+        XCTAssertEqual(api.shown, "Snag API 422 invalid_email")
+        XCTAssertEqual(api.hidden, "talia@example.com is not a valid email")
+        let network = Log.describe(SnagError.network("offline"))
+        XCTAssertEqual(network.shown, "Network error: offline")
+        XCTAssertNil(network.hidden)
     }
 
     func testRetryAfterIsCappedAtAnHour() {

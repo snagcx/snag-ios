@@ -1,4 +1,5 @@
 import XCTest
+import StoreKit
 @testable import Snag
 
 /// Stands in for StoreKit, which can't run on the test host.
@@ -289,4 +290,11 @@ final class PurchaseTests: XCTestCase {
         XCTAssertTrue(retried)
     }
 
+
+    // A transaction StoreKit couldn't verify is still uploaded (the server checks the JWS), but its price and
+    // product type are not read on the device, so it can't move the conversion value.
+    func testOnlyVerifiedTransactionsGiveDetails() {
+        XCTAssertEqual(StoreKitTransactionSource.verified(VerificationResult<Int>.verified(7)), 7)
+        XCTAssertNil(StoreKitTransactionSource.verified(VerificationResult<Int>.unverified(7, .invalidSignature)))
+    }
 }

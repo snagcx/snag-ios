@@ -1,5 +1,5 @@
 import XCTest
-@testable import Snag
+@_spi(SnagAds) @testable import Snag
 
 /// `Snag.setAnalyticsEnabled` and `SnagOptions.analyticsEnabled`: the user's analytics and ads choice.
 final class AnalyticsConsentTests: XCTestCase {
@@ -124,5 +124,21 @@ final class AnalyticsConsentTests: XCTestCase {
         on.set(true)
         engine.registerInstallIfNeeded()
         XCTAssertEqual(recorder.updates, 1)
+    }
+
+
+    // While analytics is off the ad context is not sent, and the caller is told so: a silent return would let
+    // SnagAds record a tracking opt-out as delivered and skip it for 24 hours.
+    func testAdContextIsRefusedWhileOff() async throws {
+        configure(analyticsEnabled: false)
+        _ = await eventually { Snag.currentUser != nil }
+        do {
+            try await SnagAdsBridge.sendAdContext(["tracking_allowed": false])
+            XCTFail("reported as sent")
+        } catch {
+            guard case SnagError.api(_, let code, _) = error else { return XCTFail("\(error)") }
+            XCTAssertEqual(code, "analytics_off")
+        }
+        XCTAssertEqual(StubProtocol.requests("sdk/ad-context").count, 0)
     }
 }

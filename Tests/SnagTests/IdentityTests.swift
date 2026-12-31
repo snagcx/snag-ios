@@ -395,6 +395,141 @@ final class IdentityTests: XCTestCase {
         XCTAssertTrue(token == "u:Legacy" || token == "s:anon_legacy", token)
         try? FileManager.default.removeItem(at: file)
     }
+
+    // A batch the server rejects is split and sent again. If the user logs out while the rejected request is in
+    // flight, the halves still go out as the user who tracked them, never as the next one.
+    func testSplitResendAfterLogoutStaysWithTheUserWhoTracked() async throws {
+        let hold = StubProtocol.Hold()
+        let held = Locked(false)
+        StubProtocol.reset { r in
+            if r.path == "sdk/events", ((r.body?["events"] as? [Any]) ?? []).count > 1 {
+                return (400, ["error": ["code": "invalid_event", "message": "one of these is bad"]])
+            }
+            return self.handler(r)
+        }
+        configure()
+        _ = await identify("A")
+        StubProtocol.holds.set { r in
+            guard r.path == "sdk/events", held.update({ v -> Bool in let first = !v; v = true; return first }) else { return nil }
+            return hold
+        }
+        Snag.track("a1"); Snag.track("a2")
+        let flushed = expectation(description: "flush")
+        Snag.flush { _ in flushed.fulfill() }
+        let arrived = await hold.waitUntilArrived()
+        XCTAssertTrue(arrived)
+        let loggedOut = expectation(description: "logout")
+        Snag.logout { _ in loggedOut.fulfill() }
+        hold.release()
+        await fulfillment(of: [flushed, loggedOut], timeout: 5)
+        let sent = await eventually { self.uploads()["a1"] != nil && self.uploads()["a2"] != nil }
+        XCTAssertTrue(sent)
+        XCTAssertEqual(Set(attempts()["a1"] ?? []), ["u:A"])
+        XCTAssertEqual(Set(attempts()["a2"] ?? []), ["u:A"])
+    }
+
+    // A request made for one identity is not sent once that identity is gone.
+    func testRequestBoundToAnIdentityIsNotSentAfterItChanges() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await identify("A")
+        let core = try XCTUnwrap(Snag.current)
+        let asA = core.api.generation
+        _ = await logout()
+        await settle()
+        let before = StubProtocol.requests.count
+        do {
+            let _: Empty = try await core.api.send("POST", "sdk/events", body: ["events": [String]()], generation: asA)
+            XCTFail("sent under the next identity")
+        } catch { XCTAssertTrue(error is IdentityChanged, "\(error)") }
+        do {
+            _ = try await core.chat.start(body: "written by the previous user", attachmentIds: [], clientId: "c1", generation: asA)
+            XCTFail("sent under the next identity")
+        } catch { XCTAssertTrue(error is IdentityChanged, "\(error)") }
+        do {
+            _ = try await core.chat.upload(data: Data([1]), filename: "a.png", mimeType: "image/png", generation: asA)
+            XCTFail("sent under the next identity")
+        } catch { XCTAssertTrue(error is IdentityChanged, "\(error)") }
+        XCTAssertEqual(StubProtocol.requests.count, before)
+    }
+
+    // A re-identify the server refuses clears the saved id but leaves that user's session open. Identifying someone
+    // else afterwards is still a user switch: it never goes out on the first user's session.
+    func testIdentifyAfterARefusedReIdentifyIsStillASwitch() async throws {
+        let refuse = Locked(false)
+        StubProtocol.reset { r in
+            if r.path == "sdk/identify", refuse.get(), r.body?["user_id"] as? String == "A" {
+                return (422, ["error": ["code": "invalid_hash", "message": "bad hash"]])
+            }
+            return self.handler(r)
+        }
+        configure()
+        _ = await identify("A")
+        let anonA = storage.anonymousId
+        refuse.set(true)
+        let again = await identify("A")
+        XCTAssertThrowsError(try again.get())
+        XCTAssertNil(storage.userId)
+        XCTAssertEqual(Snag.current?.api.userToken, "u:A")
+
+        let b = await identify("B")
+        XCTAssertEqual(try b.get().userId, "B")
+        XCTAssertNotEqual(storage.anonymousId, anonA)
+        let asB = StubProtocol.requests("sdk/identify").filter { $0.body?["user_id"] as? String == "B" }
+        XCTAssertFalse(asB.isEmpty)
+        XCTAssertFalse(asB.contains { $0.headers["X-Snag-User-Token"] == "u:A" })
+        Snag.track("b1")
+        _ = await flush()
+        XCTAssertEqual(uploads()["b1"], ["u:B"])
+    }
+
+    // An offline logout can't detach push or open the next session. When a session next opens (here for a flush),
+    // the token is registered for it, which takes it away from the user who logged out.
+    func testOfflineLogoutMovesPushWhenTheNextSessionOpens() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        Snag.setPushToken(Data([0xab, 0xcd]))
+        _ = await identify("A")
+        offline.set(["*"])
+        let out = await logout()
+        XCTAssertThrowsError(try out.get())
+        offline.set([])
+        let anon = try XCTUnwrap(storage.anonymousId)
+        Snag.track("after_logout")
+        _ = await flush()
+        let moved = await eventually {
+            StubProtocol.requests("sdk/push-token").contains { $0.method == "PUT" && $0.headers["X-Snag-User-Token"] == "s:\(anon)" }
+        }
+        XCTAssertTrue(moved)
+    }
+
+    // With analytics off nothing is left to send for a signed-out user, so their saved session token is deleted.
+    func testSignedOutUsersTokensAreDeletedWhileAnalyticsIsOff() async throws {
+        StubProtocol.reset(handler)
+        configure()
+        _ = await identify("A")
+        let anonA = try XCTUnwrap(storage.anonymousId)
+        XCTAssertNotNil(storage.userToken(for: anonA))
+        Snag.setAnalyticsEnabled(false)
+        _ = await logout()
+        let pruned = await eventually { self.storage.retiredIdentities.isEmpty && self.storage.userToken(for: anonA) == nil }
+        XCTAssertTrue(pruned)
+
+        // Switched off after the logout, with the signed-out user's events still queued: both go.
+        Snag.setAnalyticsEnabled(true)
+        _ = await identify("B")
+        let anonB = try XCTUnwrap(storage.anonymousId)
+        offline.set(["sdk/events"])
+        Snag.track("b1")
+        _ = await flush()
+        _ = await logout()
+        XCTAssertEqual(storage.retiredIdentities.map(\.anonymousId), [anonB])
+        Snag.setAnalyticsEnabled(false)
+        let gone = await eventually { self.storage.retiredIdentities.isEmpty && self.storage.userToken(for: anonB) == nil }
+        XCTAssertTrue(gone)
+        offline.set([])
+        XCTAssertNil(uploads()["b1"])
+    }
 }
 
 /// The identity hash is a credential: Keychain, not UserDefaults (review item 9).

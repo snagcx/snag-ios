@@ -1,3 +1,30 @@
+## 0.2.14 — 2026-12-31
+
+**Stability**
+* Fixed a crash when the server answered `503 sdk_disabled` with a very large or malformed `Retry-After`.
+
+**Links and images in content**
+* A link written inside a chat message, an article or an in-app message body is tappable only when it is a web
+  address, and only when its visible text doesn't name a different site. Other targets, including your app's own
+  deep links, are shown as plain text. Buttons on in-app messages open any link, as before.
+* Attachment and avatar addresses that aren't `http` or `https` are ignored.
+
+**Identity**
+* A request made for one user (events, traits, a chat message or upload) is no longer sent as the next user when a
+  logout or user switch happens while it waits. Real-time chat events and in-app messages for the previous user are
+  dropped too.
+* Fixed: `identify()` after a refused re-identify of the same user was not treated as a user switch.
+* If a logout or user switch can't reach Snag, the push token is moved to the next user when the next session opens.
+* Signed-out users' saved session tokens are deleted while analytics is switched off as well.
+
+**Purchases and ads**
+* Only transactions StoreKit has verified feed the SKAdNetwork conversion value.
+* SnagAds: a tracking opt-out can't be overtaken by a report already on its way, and a failed opt-out report is
+  sent again.
+
+**Logs**
+* Server error text is no longer written to the device log at the default level; the status and error code are.
+
 ## 0.2.13 — 2026-12-31
 
 **Referrals**

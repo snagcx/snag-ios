@@ -1,3 +1,13 @@
+## 0.2.13 — 2026-12-31
+
+**Referrals**
+* A `custom` reward is now reserved on Snag's servers before your `onCustomReward` handler runs, so it is granted
+  once however often Redeem is tapped and on however many of the user's devices. If the handler returns false the
+  reservation is given back and the user can try again. If the app is killed mid-grant the reward can be tried
+  again about two minutes later, so keep keying what you grant on `reward.id`.
+* New `Snag.referrals.onCustomRewardAsync`: the same handler as an `async` closure, for grants that wait on your
+  server. Used instead of `onCustomReward` when both are set.
+
 ## 0.2.12 — 2026-12-31
 
 **Identity**

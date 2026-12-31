@@ -18,7 +18,11 @@ func rewardJSON(id: String, kind: String, status: String = "ready", payload: [St
 
 @MainActor
 final class ReferralTests: XCTestCase {
+    /// What the stub answers to `…/claim`.
+    static let claimAnswer = Locked<[String: Any]>(["claimed": true, "status": "ready"])
+
     override func setUp() async throws {
+        ReferralTests.claimAnswer.set(["claimed": true, "status": "ready"])
         StubProtocol.reset { r in
             switch (r.method, r.path) {
             case (_, "sdk/session"): return (200, sessionJSON())
@@ -31,6 +35,8 @@ final class ReferralTests: XCTestCase {
                 return (200, ["status": "claimed", "reject_reason": "",
                               "reward": rewardJSON(id: "rwd_inv", kind: "offer_code",
                                                    payload: ["code": "FREEMONTH1", "redeem_url": "https://apps.apple.com/redeem?ctx=offercodes&id=123&code=FREEMONTH1"])])
+            case ("POST", _) where r.path.hasPrefix("sdk/referrals/rewards/") && r.path.hasSuffix("/claim"):
+                return (200, ReferralTests.claimAnswer.get())
             case ("POST", _) where r.path.hasPrefix("sdk/referrals/rewards/"): return (204, nil)
             case ("GET", "sdk/offers/ofr_1"):
                 return (200, ["offer_id": "ofr_1", "key": "friend_month", "title": "A month on us", "product_id": "stillwater.premium.monthly",
@@ -46,6 +52,7 @@ final class ReferralTests: XCTestCase {
     override func tearDown() async throws {
         Platform.openURLHook = nil
         Snag.referrals.onCustomReward = nil
+        Snag.referrals.onCustomRewardAsync = nil
         Snag.purchaseHandler = nil
     }
 
@@ -191,6 +198,46 @@ final class ReferralTests: XCTestCase {
         XCTAssertEqual(opened, reward.redeemURL)
         let reported = await eventually { !StubProtocol.requests("sdk/referrals/rewards/rwd_1/redeemed").isEmpty }
         XCTAssertTrue(reported)
+    }
+
+    func testCustomRewardIsClaimedOnTheServerBeforeItIsGranted() async throws {
+        let custom = try decode(SnagReferralReward.self, rewardJSON(id: "rwd_k", kind: "custom", payload: ["value": "coins:100"]))
+        let grants = Locked(0)
+        Snag.referrals.onCustomReward = { _ in grants.set(grants.get() + 1); return true }
+
+        // Someone else holds it (a second tap or another device), or it was already redeemed: nothing is granted.
+        ReferralTests.claimAnswer.set(["claimed": false, "status": "ready"])
+        let busy = try await Snag.referrals.perform(custom)
+        XCTAssertFalse(busy)
+        ReferralTests.claimAnswer.set(["claimed": false, "status": "redeemed"])
+        let done = try await Snag.referrals.perform(custom)
+        XCTAssertFalse(done)
+        XCTAssertEqual(grants.get(), 0)
+        XCTAssertEqual(StubProtocol.requests("sdk/referrals/rewards/rwd_k/redeemed").count, 0)
+
+        // Ours: claimed first, then granted, then reported.
+        ReferralTests.claimAnswer.set(["claimed": true, "status": "ready"])
+        let ok = try await Snag.referrals.perform(custom)
+        XCTAssertTrue(ok)
+        XCTAssertEqual(grants.get(), 1)
+        XCTAssertEqual(StubProtocol.requests("sdk/referrals/rewards/rwd_k/claim").count, 3)
+        let reported = await eventually { StubProtocol.requests("sdk/referrals/rewards/rwd_k/redeemed").count == 1 }
+        XCTAssertTrue(reported)
+
+        // The app said no: the claim is given back so the user can try again.
+        Snag.referrals.onCustomReward = { _ in false }
+        let declined = try await Snag.referrals.perform(custom)
+        XCTAssertFalse(declined)
+        let released = await eventually { StubProtocol.requests("sdk/referrals/rewards/rwd_k/release").count == 1 }
+        XCTAssertTrue(released)
+
+        // An async handler is used when set.
+        Snag.referrals.onCustomRewardAsync = { r in
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            return r.value == "coins:100"
+        }
+        let waited = try await Snag.referrals.perform(custom)
+        XCTAssertTrue(waited)
     }
 
     func testRedeemCustomAndWaiting() async throws {

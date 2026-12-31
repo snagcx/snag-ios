@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.15 — 2026-12-31
 
 **Event delivery**
 * When the server asks for uploads to be spaced out (`min_flush_interval_seconds`, off by default), a backlog is now

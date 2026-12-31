@@ -7,14 +7,19 @@ final class EventDeliveryTests: XCTestCase {
     /// What the stub answers for sdk/events: nil = accept (rejecting any batch with an event named "bad" with 400).
     let eventsStatus = Locked<Int?>(nil)
     let accepted = Locked<[[String: Any]]>([])
+    /// What the stub's sdk/config asks for as `min_flush_interval_seconds`.
+    let minInterval = Locked<Double>(0)
 
     override func setUp() {
         storage = MemoryStorage()
         eventsStatus.set(nil)
         accepted.set([])
-        StubProtocol.reset { [eventsStatus, accepted] r in
+        minInterval.set(0)
+        StubProtocol.reset { [eventsStatus, accepted, minInterval] r in
             switch r.path {
             case "sdk/session": return (200, sessionJSON())
+            case "sdk/config":
+                return (200, ["enabled": true, "check_again_in": 21600, "min_flush_interval_seconds": minInterval.get()])
             case "sdk/flags": return (200, ["flags": [:], "etag": "e"])
             case "sdk/events":
                 let events = (r.body?["events"] as? [[String: Any]]) ?? []
@@ -68,13 +73,15 @@ final class EventDeliveryTests: XCTestCase {
 
     // The server's minimum upload interval spaces a backlog out: one batch per interval on automatic flushes.
     func testABacklogIsSentOneBatchPerMinimumInterval() async throws {
+        minInterval.set(3600)
         configure()
-        let queue = Snag.current!.queue
+        let core = Snag.current!, queue = core.queue
+        // The interval comes with the config fetched at launch.
+        for _ in 0..<300 where core.remoteConfig.get().minFlushInterval != 3600 { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(core.remoteConfig.get().minFlushInterval, 3600)
         await queue.setMinFlushInterval(3600)
         for i in 0..<250 { Snag.track("e\(i)") }
-        var first = await queue.flush()
-        // The flush at launch may have been running: it answers for the events it started with, so ask again.
-        if first { first = await queue.flush() }
+        let first = await queue.flush()
         XCTAssertFalse(first) // more is waiting
         // One batch went out (the launch flush may have taken it while the events were still being tracked).
         let sent = names.count
@@ -92,9 +99,7 @@ final class EventDeliveryTests: XCTestCase {
     func testABacklogDrainsInOneFlushWithoutAMinimumInterval() async throws {
         configure()
         for i in 0..<250 { Snag.track("e\(i)") }
-        var done = await Snag.current!.queue.flush()
-        // The flush at launch may have been running: it answers for the events it started with, so ask again.
-        if names.count < 250 { done = await Snag.current!.queue.flush() }
+        let done = await Snag.current!.queue.flush()
         XCTAssertTrue(done)
         XCTAssertEqual(names.count, 250)
     }

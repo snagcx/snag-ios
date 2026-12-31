@@ -8,7 +8,7 @@ In Xcode, choose **File → Add Package Dependencies**, enter `https://github.co
 library to your app target. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.15")
+.package(url: "https://github.com/snagcx/snag-ios", from: "0.2.16")
 ```
 
 ## Quickstart
@@ -119,6 +119,19 @@ In-app message buttons linking to `snag://referrals…` open the sheet (or claim
 them. iOS has no deferred deep link: invitees open the link after installing, or type the code. Set the program's
 "Open in app" link to `yourapp://referral?snag_ref={code}` so `handle(url:)` picks it up. See the Referrals DocC
 article.
+
+### Feedback
+
+One screen where users suggest features and vote on them, see known issues and report a problem (with an optional
+screenshot). Switch it on in the dashboard (Feedback); while it is off the call does nothing but log.
+
+```swift
+Snag.presentFeedback()                                      // ideas to vote on, known issues, "Report a problem"
+.sheet(isPresented: $showFeedback) { SnagFeedbackView() }   // or show the SwiftUI view yourself
+```
+
+The messenger home shows a "Feedback" row too. Problem reports become conversations, so replies arrive in the
+messenger.
 
 ### Subscriptions from the App Store
 

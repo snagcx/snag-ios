@@ -117,6 +117,8 @@ struct ProfileView: View {
                     Button { Snag.presentHelpCenter() } label: { Label("Help center", systemImage: "book") }
                     Button { Snag.referrals.presentSheet() } label: { Label("Invite friends", systemImage: "gift") }
                         .accessibilityIdentifier("invite-friends")
+                    Button { Snag.presentFeedback() } label: { Label("Feedback", systemImage: "lightbulb") }
+                        .accessibilityIdentifier("feedback")
                 }
                 Section(header: Text("Subscription"), footer: lastCancelResult.map { Text("Cancel flow ended: \($0)") }) {
                     LabeledRow(label: "Plan", value: "Premium · Annual")

@@ -85,6 +85,11 @@ Snag.track("session_completed", properties: ["minutes": 10])
 - ``Snag/purchaseHandler``
 - ``SnagOffer``
 
+### Feedback
+
+- ``Snag/presentFeedback(from:)``
+- ``SnagFeedbackView``
+
 ### Referrals
 
 - <doc:Referrals>

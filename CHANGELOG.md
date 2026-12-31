@@ -1,3 +1,18 @@
+## 0.2.16 — 2026-12-31
+
+**Feedback**
+* New Feedback screen: `Snag.presentFeedback()` (or `SnagFeedbackView()` in your own sheet). Users can suggest a
+  feature or report a problem from one place.
+* Ideas tab: search, the chips Top, New, Planned, In progress, Shipped and My votes, and a vote button on every idea.
+  A vote shows at once and is put back if it couldn't be saved.
+* Suggest a feature: while the user types a title, up to three existing ideas that share a word with it are offered
+  under "Already requested? Vote instead". The user's own idea shows as "Waiting for review" until the team approves it.
+* Problems tab: known issues with the team's note, how many people are affected and an "I have this too" button.
+* Report a problem: a text, an optional screenshot, and the app version, OS and device, shown to the user before
+  sending. Replies arrive in the messenger.
+* The messenger home gets a "Feedback" row. It and `presentFeedback()` appear only when feedback is switched on for
+  the app in the dashboard; nothing is fetched when the SDK starts.
+
 ## 0.2.15 — 2026-12-31
 
 **Event delivery**
